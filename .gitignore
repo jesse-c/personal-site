@@ -38,3 +38,7 @@ personal_site-*.tar
 npm-debug.log
 /assets/node_modules/
 
+# Ignore environment variants while keeping the sample available.
+.env
+.env.*
+!.env.sample
