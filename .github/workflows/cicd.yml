@@ -157,7 +157,7 @@ jobs:
         run: mix check_links
 
       - name: Check spelling
-        uses: crate-ci/typos@master
+        uses: crate-ci/typos@v1.44.0
 
   build:
     runs-on: ubuntu-24.04
