@@ -3,11 +3,7 @@
   "steps": {
     "build": {
       "inputs": [
-        { "step": "install" },
-        {
-          "local": true,
-          "include": ["."]
-        }
+        { "step": "install" }
       ],
       "commands": [
         "mix compile",
