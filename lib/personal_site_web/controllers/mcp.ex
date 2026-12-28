@@ -128,7 +128,7 @@ defmodule PersonalSiteWeb.MCPController do
         # Open SSE stream for GET requests (new in streamable HTTP spec)
         send_sse_stream_for_get(conn, session_id)
       else
-        # Return server metadata (traditional behavior)
+        # Return server metadata (traditional behaviour)
         conn
         |> json(%{
           "transport" => "streamable-http",
