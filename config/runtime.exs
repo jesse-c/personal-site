@@ -143,7 +143,7 @@ if config_env() == :prod do
     ]
 
   # Max number of shouts to store
-  config :personal_site, PersonalSite.Shoutbox, max: 1_000_000
+  config :personal_site, PersonalSite.Shoutbox, max: 1_000
 
   # Max number of shouts to display
   config :personal_site, PersonalSite.Shoutbox, max_display: 10

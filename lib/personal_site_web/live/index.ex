@@ -28,7 +28,8 @@ defmodule PersonalSiteWeb.Live.Index do
     {:ok, socket}
   end
 
-  def handle_event("validate", %{"message" => message} = _params, socket) do
+  def handle_event("validate", %{"message" => message} = _params, socket)
+      when is_binary(message) do
     socket = assign(socket, form: to_form(%{"message" => message}))
     {:noreply, socket}
   end
@@ -38,7 +39,7 @@ defmodule PersonalSiteWeb.Live.Index do
     {:noreply, socket}
   end
 
-  def handle_event("save", %{"message" => message}, socket) do
+  def handle_event("save", %{"message" => message}, socket) when is_binary(message) do
     if rate_limited?(socket) do
       socket =
         socket
@@ -48,17 +49,22 @@ defmodule PersonalSiteWeb.Live.Index do
       {:noreply, socket}
     else
       timestamp = DateTime.utc_now()
-
       name = socket.assigns[:user]
 
-      :ok = Shoutbox.new(name, timestamp, message)
+      case PersonalSite.Shoutbox.Shout.new(name, timestamp, message) do
+        {:ok, shout} ->
+          :ok = Shoutbox.new(name, timestamp, message)
 
-      :ok =
-        Endpoint.broadcast(Shoutbox.topic(), "save", %{
-          name: name,
-          message: message,
-          timestamp: timestamp
-        })
+          :ok =
+            Endpoint.broadcast(Shoutbox.topic(), "save", %{
+              name: name,
+              message: shout.message,
+              timestamp: timestamp
+            })
+
+        :error ->
+          :ok
+      end
 
       socket =
         socket
@@ -75,6 +81,8 @@ defmodule PersonalSiteWeb.Live.Index do
       {:noreply, socket}
     end
   end
+
+  def handle_event("save", _params, socket), do: {:noreply, socket}
 
   defp rate_limited?(socket) do
     case socket.assigns[:client_ip] do

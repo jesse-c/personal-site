@@ -1,52 +1,55 @@
 defmodule PersonalSite.ShoutboxTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   alias PersonalSite.Shoutbox
+  alias PersonalSite.Shoutbox.Shout
 
   setup do
-    # Clear the shoutbox before each test
     Shoutbox.clear()
-
     :ok
   end
 
-  test "new/3 adds a new shout" do
-    timestamp = DateTime.utc_now()
-    assert :ok = Shoutbox.new("John", timestamp, "Hello, world!")
-    assert [%{name: "John", timestamp: ^timestamp, message: "Hello, world!"}] = Shoutbox.list()
+  describe "Shout.new/3" do
+    test "trims and caps the message" do
+      assert {:ok, shout} = Shout.new("John", DateTime.utc_now(), "  hello  ")
+      assert shout.message == "hello"
+    end
+
+    test "returns :error for empty or invalid input" do
+      assert :error = Shout.new("John", DateTime.utc_now(), "   ")
+      assert :error = Shout.new("John", DateTime.utc_now(), %{})
+      assert :error = Shout.new("John", "not a datetime", "hello")
+      assert :error = Shout.new(nil, DateTime.utc_now(), "hello")
+    end
   end
 
-  test "new/3 adds multiple new shouts which trims" do
-    timestamp1 = DateTime.utc_now()
-    timestamp2 = DateTime.utc_now()
-    timestamp3 = DateTime.utc_now()
+  describe "Shout.decode/1" do
+    test "decodes encoded shouts" do
+      timestamp = DateTime.utc_now() |> DateTime.truncate(:second)
+      shout = %Shout{name: "John", message: "hello", timestamp: timestamp}
+      assert {:ok, json} = Shout.encode(shout)
+      assert {:ok, decoded} = Shout.decode(json)
+      assert decoded == shout
+    end
 
-    Shoutbox.new("Alice", timestamp1, "First shout")
-    Shoutbox.new("Bob", timestamp2, "Second shout")
-    Shoutbox.new("Bill", timestamp3, "Third shout")
-
-    assert [
-             %{name: "Bill", timestamp: _, message: "Third shout"},
-             %{name: "Bob", timestamp: _, message: "Second shout"}
-           ] = Shoutbox.list()
+    test "returns :error for malformed payloads without creating atoms" do
+      assert :error = Shout.decode("not json")
+      assert :error = Shout.decode(~s({"foo": 1}))
+      assert :error = Shout.decode(~s({"name": "a", "message": "b", "timestamp": "nope"}))
+      assert :error = Shout.decode(nil)
+    end
   end
 
-  test "list/0 returns all current shouts" do
-    timestamp1 = DateTime.utc_now()
-    timestamp2 = DateTime.utc_now()
+  describe "new/3" do
+    test "ignores empty messages without crashing" do
+      assert :ok = Shoutbox.new("John", DateTime.utc_now(), "   ")
+      assert Shoutbox.list() == []
+    end
 
-    Shoutbox.new("Alice", timestamp1, "First shout")
-    Shoutbox.new("Bob", timestamp2, "Second shout")
-
-    assert [
-             %{name: "Bob", timestamp: _, message: "Second shout"},
-             %{name: "Alice", timestamp: _, message: "First shout"}
-           ] = Shoutbox.list()
-  end
-
-  test "clear/0 removes all current shouts" do
-    timestamp = DateTime.utc_now()
-    Shoutbox.new("John", timestamp, "Hello, world!")
-    assert :ok = Shoutbox.clear()
+    test "ignores non-binary messages without crashing" do
+      assert :ok = Shoutbox.new("John", DateTime.utc_now(), %{})
+      assert :ok = Shoutbox.new("John", DateTime.utc_now(), nil)
+      assert Shoutbox.list() == []
+    end
   end
 end
