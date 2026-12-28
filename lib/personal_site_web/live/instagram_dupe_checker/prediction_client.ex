@@ -11,6 +11,13 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient do
   def max_file_size, do: @max_file_size
 
   @doc """
+  Human-readable upload size cap, e.g. "12 MB".
+  """
+  def max_file_size_label do
+    "#{@max_file_size / 1_000_000} MB"
+  end
+
+  @doc """
   Validates that `data` is a non-empty JPEG payload within the upload cap.
   """
   @spec verify_jpeg(binary()) :: :ok | {:error, :invalid_image}

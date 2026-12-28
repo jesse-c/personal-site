@@ -144,19 +144,15 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
   end
 
   defp predict(path) do
-    with {:ok, data} <- read_upload(path),
+    with {:ok, data} <- File.read(path),
          :ok <- PredictionClient.verify_jpeg(data) do
       PredictionClient.similar_images(data, Path.basename(path))
     else
-      {:error, :invalid_image} -> {:error, "File must be a JPEG under 12 MB"}
-      {:error, reason} -> {:error, "Could not read upload: #{inspect(reason)}"}
-    end
-  end
+      {:error, :invalid_image} ->
+        {:error, "File must be a JPEG under #{PredictionClient.max_file_size_label()}"}
 
-  defp read_upload(path) do
-    case File.read(path) do
-      {:ok, data} -> {:ok, data}
-      {:error, reason} -> {:error, reason}
+      {:error, reason} ->
+        {:error, "Could not read upload: #{inspect(reason)}"}
     end
   end
 
