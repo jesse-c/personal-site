@@ -5,13 +5,12 @@ defmodule PersonalSiteWeb.Endpoint do
 
   use Phoenix.Endpoint, otp_app: :personal_site
 
-  # The session will be stored in the cookie and signed,
-  # this means its contents can be read but not tampered with.
-  # Set :encryption_salt if you would also like to encrypt it.
+  # The session will be stored in the cookie, signed, and encrypted.
   @session_options [
     store: :cookie,
     key: "_personal_site_key",
     signing_salt: "ioQ4XA2f",
+    encryption_salt: "dlIIsM1_",
     same_site: "Lax",
     http_only: true,
     secure: Application.compile_env(:personal_site, :secure_cookies, false)
