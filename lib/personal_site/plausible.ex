@@ -136,7 +136,7 @@ defmodule PersonalSite.Plausible do
   defp format_ip(ip_address)
 
   defp format_ip(ip_address) when is_tuple(ip_address) do
-    ip_address |> :inet.ntoa() |> to_string()
+    PersonalSite.ClientIP.to_string(ip_address)
   end
 
   defp format_ip(ip_address) when is_binary(ip_address), do: ip_address

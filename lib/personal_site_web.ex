@@ -74,9 +74,9 @@ defmodule PersonalSiteWeb do
         Endpoint.subscribe(Cursors.topic())
 
         client_ip =
-          case get_connect_info(socket, :peer_data) do
-            %{address: address} -> :inet.ntoa(address) |> to_string()
-            _ -> nil
+          case PersonalSite.ClientIP.from_socket(socket) do
+            nil -> nil
+            ip -> PersonalSite.ClientIP.to_string(ip)
           end
 
         # Do these common things for all LiveViews

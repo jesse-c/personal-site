@@ -11,12 +11,12 @@ defmodule PersonalSiteWeb.MCPController do
       _params = unquote(params)
 
       rate_limited? =
-        case conn.remote_ip do
+        case PersonalSite.ClientIP.from_conn(conn) do
           ip when is_tuple(ip) ->
             match?(
               {:deny, _ms_until_next_window},
               PersonalSite.RateLimit.hit(
-                "mcp:#{ip |> :inet.ntoa() |> to_string()}",
+                "mcp:#{PersonalSite.ClientIP.to_string(ip)}",
                 :timer.minutes(10),
                 10
               )
@@ -286,7 +286,7 @@ defmodule PersonalSiteWeb.MCPController do
 
   defp track_pageview(conn, path) do
     user_agent = conn |> get_req_header("user-agent") |> List.first()
-    ip_address = conn.remote_ip
+    ip_address = PersonalSite.ClientIP.from_conn(conn)
     method = conn.method
     Plausible.track_pageview(path, user_agent, ip_address, method)
   end

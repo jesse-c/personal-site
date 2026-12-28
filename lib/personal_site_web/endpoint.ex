@@ -17,7 +17,9 @@ defmodule PersonalSiteWeb.Endpoint do
   ]
 
   socket("/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options, peer_data: true]]
+    websocket: [
+      connect_info: [session: @session_options, peer_data: true, x_headers: true]
+    ]
   )
 
   # Serve at "/" the static files from "priv/static" directory.
