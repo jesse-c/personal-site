@@ -27,8 +27,7 @@ defmodule PersonalSiteWeb.Presence do
     track(pid, Cursors.topic(), key, %{
       x: nil,
       y: nil,
-      name: name,
-      socket_id: socket.id
+      name: name
     })
 
     %{user: name, users: users()}
@@ -58,9 +57,16 @@ defmodule PersonalSiteWeb.Presence do
   defp merge_user(users, key, view) do
     case Enum.find(users, &(&1.socket_id == key)) do
       nil -> [view | users]
-      user -> Enum.map(users, &if(&1 == user, do: view, else: &1))
+      user -> Enum.map(users, &if(&1.socket_id == key, do: merge_view(view, user), else: &1))
     end
   end
+
+  # A presence update without coordinates should not erase a known cursor
+  # position.
+  defp merge_view(%{x: nil, y: nil} = view, %{x: x, y: y}) when not is_nil(x) and not is_nil(y),
+    do: %{view | x: x, y: y}
+
+  defp merge_view(view, _existing), do: view
 
   defp combine_presence_leaves(users, leaves) do
     Enum.reduce(leaves, users, fn {key, %{metas: [_ | _]}}, acc ->

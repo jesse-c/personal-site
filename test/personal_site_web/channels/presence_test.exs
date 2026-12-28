@@ -77,5 +77,17 @@ defmodule PersonalSiteWeb.PresenceTest do
 
       assert Presence.combine_presence_changes(users, %{}, %{}) == users
     end
+
+    test "retains known coordinates when a join arrives without them" do
+      users = [
+        %{socket_id: "socket-1", x: 10, y: 20, name: "alice", hsl: Cursors.get_hsl("alice")}
+      ]
+
+      joins = %{"socket-1" => %{metas: [%{name: "alice", x: nil, y: nil}]}}
+
+      assert [user] = Presence.combine_presence_changes(users, joins, %{})
+      assert user.x == 10
+      assert user.y == 20
+    end
   end
 end
