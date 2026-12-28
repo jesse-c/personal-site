@@ -89,7 +89,7 @@ defmodule PersonalSiteWeb.Live.Index do
       ip when is_binary(ip) ->
         match?(
           {:deny, _ms_until_next_window},
-          PersonalSite.RateLimit.hit("save:#{ip}", :timer.minutes(10), 10)
+          PersonalSite.RateLimit.hit("shoutbox:#{ip}", :timer.minutes(10), 10)
         )
 
       _ ->

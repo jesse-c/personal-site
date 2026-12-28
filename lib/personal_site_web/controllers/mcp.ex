@@ -16,7 +16,7 @@ defmodule PersonalSiteWeb.MCPController do
             match?(
               {:deny, _ms_until_next_window},
               PersonalSite.RateLimit.hit(
-                "save:#{ip |> :inet.ntoa() |> to_string()}",
+                "mcp:#{ip |> :inet.ntoa() |> to_string()}",
                 :timer.minutes(10),
                 10
               )
