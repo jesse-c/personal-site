@@ -8,6 +8,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
   require Logger
 
   alias PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient
+  alias PersonalSiteWeb.Live.InstagramDupeChecker.Pushover
 
   def inner_mount(_params, _session, socket) do
     {
@@ -131,7 +132,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
       response =
         consume_uploaded_entries(socket, :candidate, fn %{path: path}, _entry ->
           result = predict(path)
-          notify()
+          Pushover.notify(result)
           print_prediction(result)
           File.rm(path)
 
@@ -156,22 +157,6 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
     case File.read(path) do
       {:ok, data} -> {:ok, data}
       {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp notify() do
-    if Application.get_env(:personal_site, PersonalSiteWeb.Pushover)[:enabled] do
-      api_key = Application.get_env(:personal_site, PersonalSiteWeb.Pushover)[:api_key]
-      user_key = Application.get_env(:personal_site, PersonalSiteWeb.Pushover)[:user_key]
-
-      Req.post!(
-        "https://api.pushover.net/1/messages.json",
-        json: %{
-          token: api_key,
-          user: user_key,
-          message: "Prediction returned"
-        }
-      )
     end
   end
 
