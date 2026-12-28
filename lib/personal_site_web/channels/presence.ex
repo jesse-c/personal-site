@@ -40,7 +40,7 @@ defmodule PersonalSiteWeb.Presence do
   def users do
     Cursors.topic()
     |> list()
-    |> Enum.map(fn {_, %{metas: [meta | _]}} -> Cursors.view(meta) end)
+    |> Enum.map(fn {key, %{metas: [meta | _]}} -> Cursors.view(meta, key) end)
   end
 
   def combine_presence_changes(users, joins, leaves) do
@@ -51,7 +51,7 @@ defmodule PersonalSiteWeb.Presence do
 
   defp combine_presence_joins(users, joins) do
     Enum.reduce(joins, users, fn {key, %{metas: [meta | _]}}, acc ->
-      merge_user(acc, key, Cursors.view(meta))
+      merge_user(acc, key, Cursors.view(meta, key))
     end)
   end
 

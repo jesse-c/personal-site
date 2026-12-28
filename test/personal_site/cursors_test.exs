@@ -19,7 +19,7 @@ defmodule PersonalSite.CursorsTest do
 
   describe "view/1" do
     test "builds a safe view from valid metadata" do
-      view = Cursors.view(%{socket_id: "abc", name: "alice", x: 10.5, y: 90})
+      view = Cursors.view(%{name: "alice", x: 10.5, y: 90}, "abc")
 
       assert view.socket_id == "abc"
       assert view.name == "alice"
@@ -30,13 +30,15 @@ defmodule PersonalSite.CursorsTest do
 
     test "drops invalid coordinates and derives hsl from the name" do
       view =
-        Cursors.view(%{
-          socket_id: "abc",
-          name: "alice",
-          x: "red; background:url(x)",
-          y: %{},
-          hsl: "red; background:url(x)"
-        })
+        Cursors.view(
+          %{
+            name: "alice",
+            x: "red; background:url(x)",
+            y: %{},
+            hsl: "red; background:url(x)"
+          },
+          "abc"
+        )
 
       assert view.x == nil
       assert view.y == nil
@@ -45,8 +47,8 @@ defmodule PersonalSite.CursorsTest do
     end
 
     test "falls back on malformed names" do
-      assert Cursors.view(%{name: %{}, hsl: "red"}) == %{
-               socket_id: nil,
+      assert Cursors.view(%{name: %{}, hsl: "red"}, "abc") == %{
+               socket_id: "abc",
                name: "",
                hsl: Cursors.get_hsl(""),
                x: nil,

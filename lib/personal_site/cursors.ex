@@ -32,12 +32,12 @@ defmodule PersonalSite.Cursors do
   Unknown or malformed fields are replaced with safe defaults rather than
   propagated to the template.
   """
-  @spec view(map()) :: map()
-  def view(meta) when is_map(meta) do
+  @spec view(map(), String.t()) :: map()
+  def view(meta, key) when is_map(meta) and is_binary(key) do
     name = if is_binary(meta[:name]), do: meta[:name], else: ""
 
     %{
-      socket_id: meta[:socket_id],
+      socket_id: key,
       name: name,
       hsl: get_hsl(name),
       x: valid_position(meta[:x]),
