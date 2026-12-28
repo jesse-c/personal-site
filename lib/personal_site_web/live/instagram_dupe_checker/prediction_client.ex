@@ -5,7 +5,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient do
 
   require Logger
 
-  @timeout_ms 2 * 60 * 1_000
+  @timeout_ms 30_000
   @max_file_size 12_000_000
 
   def max_file_size, do: @max_file_size
