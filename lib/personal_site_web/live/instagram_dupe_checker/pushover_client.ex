@@ -1,4 +1,4 @@
-defmodule PersonalSiteWeb.Live.InstagramDupeChecker.Pushover do
+defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PushoverClient do
   @moduledoc """
   Asynchronously notifies Pushover when a prediction completes.
   """

@@ -8,7 +8,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
   require Logger
 
   alias PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient
-  alias PersonalSiteWeb.Live.InstagramDupeChecker.Pushover
+  alias PersonalSiteWeb.Live.InstagramDupeChecker.PushoverClient
 
   def inner_mount(_params, _session, socket) do
     {
@@ -127,7 +127,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
       response =
         consume_uploaded_entries(socket, :candidate, fn %{path: path}, _entry ->
           result = predict(path)
-          Pushover.notify(result)
+          PushoverClient.notify(result)
           print_prediction(result)
           File.rm(path)
 

@@ -2,7 +2,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
   use ExUnit.Case, async: false
 
   alias PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient
-  alias PersonalSiteWeb.Live.InstagramDupeChecker.Pushover
+  alias PersonalSiteWeb.Live.InstagramDupeChecker.PushoverClient
 
   @jpeg <<0xFF, 0xD8, 0xFF, 0xE0, "rest of image">>
 
@@ -74,7 +74,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
     end
   end
 
-  describe "Pushover.notify/1" do
+  describe "PushoverClient.notify/1" do
     setup do
       previous = Application.get_env(:personal_site, PersonalSiteWeb.Pushover)
 
@@ -89,7 +89,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
 
     test "does nothing when disabled" do
       Application.put_env(:personal_site, PersonalSiteWeb.Pushover, enabled: false)
-      assert :ok = Pushover.notify({:ok, []})
+      assert :ok = PushoverClient.notify({:ok, []})
     end
 
     test "dispatches asynchronously without crashing on HTTP errors" do
@@ -99,11 +99,11 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
         user_key: "user"
       )
 
-      Req.Test.stub(Pushover, fn conn ->
+      Req.Test.stub(PushoverClient, fn conn ->
         Req.Test.transport_error(conn, :timeout)
       end)
 
-      assert :ok = Pushover.notify({:ok, []})
+      assert :ok = PushoverClient.notify({:ok, []})
     end
   end
 end
