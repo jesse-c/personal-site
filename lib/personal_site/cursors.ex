@@ -16,16 +16,39 @@ defmodule PersonalSite.Cursors do
   end
 
   @doc """
-  Normalises a client-supplied cursor coordinate to a bounded percentage.
+  Validates a client-supplied cursor coordinate.
 
-  Accepts integers and floats only; everything else is rejected.
+  Coordinates are percentages and must be numbers between 0 and 100.
   """
   @spec position(term()) :: {:ok, number()} | :error
   def position(value) when is_number(value) and value >= @min and value <= @max,
-    do: {:ok, value / 1}
+    do: {:ok, value}
 
   def position(_), do: :error
 
-  @spec valid_position?(term()) :: boolean()
-  def valid_position?(value), do: match?({:ok, _}, position(value))
+  @doc """
+  Builds the public view of a cursor from untrusted presence metadata.
+
+  Unknown or malformed fields are replaced with safe defaults rather than
+  propagated to the template.
+  """
+  @spec view(map()) :: map()
+  def view(meta) when is_map(meta) do
+    name = if is_binary(meta[:name]), do: meta[:name], else: ""
+
+    %{
+      socket_id: meta[:socket_id],
+      name: name,
+      hsl: get_hsl(name),
+      x: valid_position(meta[:x]),
+      y: valid_position(meta[:y])
+    }
+  end
+
+  defp valid_position(value) do
+    case position(value) do
+      {:ok, value} -> value
+      :error -> nil
+    end
+  end
 end

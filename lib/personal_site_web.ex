@@ -120,23 +120,20 @@ defmodule PersonalSiteWeb do
       # Don't make any changes to the socket itself here.
       @impl true
       def handle_event("cursor-move", %{"x" => x, "y" => y}, socket) do
-        with {:ok, x} <- Cursors.position(x),
-             {:ok, y} <- Cursors.position(y),
-             %{metas: [meta | _]} <- Presence.get_by_key(Cursors.topic(), socket.id),
-             :ok <-
-               Presence.update(
-                 self(),
-                 Cursors.topic(),
-                 socket.id,
-                 Map.merge(meta, %{x: x, y: y})
-               ) do
-          {:noreply, socket}
-        else
-          _ -> {:noreply, socket}
-        end
+        update_cursor(socket, x, y)
       end
 
       def handle_event("cursor-move", _params, socket), do: {:noreply, socket}
+
+      defp update_cursor(socket, x, y) do
+        with {:ok, x} <- Cursors.position(x),
+             {:ok, y} <- Cursors.position(y),
+             %{metas: [meta | _]} <- Presence.get_by_key(Cursors.topic(), socket.id) do
+          Presence.update(self(), Cursors.topic(), socket.id, Map.merge(meta, %{x: x, y: y}))
+        end
+
+        {:noreply, socket}
+      end
 
       defoverridable mount: 3
 
