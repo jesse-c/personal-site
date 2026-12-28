@@ -30,24 +30,27 @@ let csrfToken = document
 
 let Hooks = { VegaChart };
 
-const CURSOR_THROTTLE_MS = 50;
-
 Hooks.TrackClientCursor = {
   mounted() {
-    let lastSent = 0;
+    let pending = null;
+    let lastEvent = null;
 
     this.handleMouseMove = (e) => {
-      const now = performance.now();
-      if (now - lastSent < CURSOR_THROTTLE_MS) return;
-      lastSent = now;
+      lastEvent = e;
+      if (pending) return;
 
-      // Do as a percentage as people's windows will be different sizes.
-      //
-      // Small offset, relative to the cursor.
-      const x = ((e.pageX - 8) / window.innerWidth) * 100; // in %
-      const y = ((e.pageY - 11) / window.innerHeight) * 100; // in %
+      pending = requestAnimationFrame(() => {
+        pending = null;
+        const { pageX, pageY } = lastEvent;
 
-      this.pushEvent("cursor-move", { x, y });
+        // Do as a percentage as people's windows will be different sizes.
+        //
+        // Small offset, relative to the cursor.
+        const x = ((pageX - 8) / window.innerWidth) * 100; // in %
+        const y = ((pageY - 11) / window.innerHeight) * 100; // in %
+
+        this.pushEvent("cursor-move", { x, y });
+      });
     };
 
     document.addEventListener("mousemove", this.handleMouseMove);
@@ -55,6 +58,7 @@ Hooks.TrackClientCursor = {
 
   destroyed() {
     document.removeEventListener("mousemove", this.handleMouseMove);
+    if (pending) cancelAnimationFrame(pending);
   },
 };
 
