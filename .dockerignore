@@ -36,8 +36,12 @@
 /deps/
 *.ez
 
-# Generated on crash by the VM
-erl_crash.dump
+# Generated on crash by the VM (anywhere in the tree)
+**/erl_crash.dump
+
+# Local environment files
+.env
+.env.*
 
 # Static artifacts - These should be fetched and built inside the Docker image
 /assets/node_modules/
