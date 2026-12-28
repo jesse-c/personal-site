@@ -4,7 +4,8 @@ defmodule PersonalSite.ClientIP do
 
   Proxies append the peer they saw to `x-forwarded-for`, so the rightmost
   entry is the client. Only the rightmost entry is trusted: earlier entries
-  are client-supplied and must not be used.
+  are client-supplied and must not be used. Assumes the app is not directly
+  reachable by clients.
   """
 
   @forwarded_header "x-forwarded-for"
@@ -12,8 +13,7 @@ defmodule PersonalSite.ClientIP do
   @doc """
   Resolves the client IP for a `Plug.Conn`.
 
-  Falls back to the peer address when the header is absent, unparseable, or
-  when proxy headers are not enabled.
+  Falls back to the peer address when the header is absent or unparseable.
   """
   @spec from_conn(Plug.Conn.t()) :: :inet.ip_address()
   def from_conn(conn) do
@@ -27,11 +27,7 @@ defmodule PersonalSite.ClientIP do
   @spec from_peer_and_headers(:inet.ip_address(), [String.t()] | String.t() | nil) ::
           :inet.ip_address()
   def from_peer_and_headers(peer, headers) when is_tuple(peer) do
-    if trust_proxy_headers?() do
-      headers |> List.wrap() |> rightmost_ip() || peer
-    else
-      peer
-    end
+    headers |> List.wrap() |> rightmost_ip() || peer
   end
 
   @doc """
@@ -60,10 +56,6 @@ defmodule PersonalSite.ClientIP do
       headers when is_list(headers) -> List.wrap(headers)
       _ -> []
     end
-  end
-
-  defp trust_proxy_headers? do
-    Application.get_env(:personal_site, :trust_proxy_headers, false)
   end
 
   defp rightmost_ip(headers) do

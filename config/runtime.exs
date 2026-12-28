@@ -23,8 +23,6 @@ if System.get_env("PHX_SERVER") do
   config :personal_site, PersonalSiteWeb.Endpoint, server: true
 end
 
-config :personal_site, :trust_proxy_headers, env!("TRUST_PROXY_HEADERS", :boolean, false)
-
 config :personal_site, PersonalSite.Redis, connection_attempts: 50
 
 config :personal_site, PersonalSiteWeb.Pushover,
