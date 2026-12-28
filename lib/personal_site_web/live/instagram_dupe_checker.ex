@@ -5,66 +5,9 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
 
   use PersonalSiteWeb, :live_view
 
-  defmodule PredictionClient do
-    @moduledoc """
-    The prediction client for the service.
-    """
+  require Logger
 
-    require Logger
-
-    @timeout_ms 2 * 60 * 1_000
-
-    def middleware,
-      do: [
-        Tesla.Middleware.Logger,
-        {Tesla.Middleware.Timeout, timeout: @timeout_ms}
-      ]
-
-    def adapter,
-      do:
-        {Tesla.Adapter.Hackney,
-         transport_opts: [
-           inet6: true
-         ],
-         recv_timeout: @timeout_ms}
-
-    def client, do: Tesla.client(middleware(), adapter())
-
-    def get_similar_images(image_path) do
-      url = Application.get_env(:personal_site, PersonalSite.InstagramDupeChecker)[:url]
-      port = Application.get_env(:personal_site, PersonalSite.InstagramDupeChecker)[:port]
-      endpoint = "http://#{url}:#{port}/predict"
-
-      Logger.debug("Sending request to #{endpoint}")
-      Logger.debug("File: #{Path.basename(image_path)}")
-
-      {:ok, image_data} = File.read(image_path)
-
-      filename = Path.basename(image_path)
-
-      mp =
-        Tesla.Multipart.add_file_content(Tesla.Multipart.new(), image_data, filename,
-          name: "image"
-        )
-
-      case Tesla.post(client(), endpoint, mp) do
-        {:ok, %{status: 200, body: body}} ->
-          case Jason.decode(body) do
-            {:ok, %{"similar_images" => similar_images}} ->
-              {:ok, similar_images}
-
-            {:error, _} ->
-              {:error, "Failed to parse response JSON"}
-          end
-
-        {:ok, %{status: status}} ->
-          {:error, "Request failed with status #{status}"}
-
-        {:error, error} ->
-          {:error, "Request failed: #{inspect(error)}"}
-      end
-    end
-  end
+  alias PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient
 
   def inner_mount(_params, _session, socket) do
     {
@@ -76,7 +19,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
         :candidate,
         accept: ~w(.jpg .jpeg),
         max_entries: 1,
-        max_file_size: 12_000_000
+        max_file_size: PredictionClient.max_file_size()
       )
     }
   end
@@ -184,19 +127,33 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
       {:noreply, socket}
     else
       response =
-        consume_uploaded_entries(socket, :candidate, fn %{path: image_path}, _entry ->
-          response = PredictionClient.get_similar_images(image_path)
-
+        consume_uploaded_entries(socket, :candidate, fn %{path: path}, _entry ->
+          result = predict(path)
           notify()
+          print_prediction(result)
+          File.rm(path)
 
-          print_prediction(response)
-
-          File.rm(image_path)
-
-          {:ok, response}
+          {:ok, result}
         end)
 
       {:noreply, assign(socket, :response, response)}
+    end
+  end
+
+  defp predict(path) do
+    with {:ok, data} <- read_upload(path),
+         :ok <- PredictionClient.verify_jpeg(data) do
+      PredictionClient.similar_images(data, Path.basename(path))
+    else
+      {:error, :invalid_image} -> {:error, "File must be a JPEG under 12 MB"}
+      {:error, reason} -> {:error, "Could not read upload: #{inspect(reason)}"}
+    end
+  end
+
+  defp read_upload(path) do
+    case File.read(path) do
+      {:ok, data} -> {:ok, data}
+      {:error, reason} -> {:error, reason}
     end
   end
 
