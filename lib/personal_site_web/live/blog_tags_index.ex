@@ -25,8 +25,25 @@ defmodule PersonalSiteWeb.Live.BlogTagsIndex do
     {:ok, updated}
   end
 
+  @allowed_sorts %{
+    "alphabetical" => :alphabetical,
+    "frequency" => :frequency,
+    "recent" => :recent
+  }
+
+  @doc """
+  Updates the tag sort order for allowlisted values and ignores
+  unknown or malformed parameters.
+  """
   def handle_event("sort", %{"sort_by" => sort_by}, socket) do
-    {:noreply, assign(socket, sort_by: String.to_existing_atom(sort_by))}
+    case Map.fetch(@allowed_sorts, sort_by) do
+      {:ok, sort} -> {:noreply, assign(socket, sort_by: sort)}
+      :error -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("sort", _params, socket) do
+    {:noreply, socket}
   end
 
   defp sorted_tags(tags, freqs_tags, posts, sort_by)
