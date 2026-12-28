@@ -27,8 +27,7 @@ Blog posts support inline [D2](https://d2lang.com) diagrams, rendered to SVG at 
 ### Prerequisites
 
 ```bash
-curl -fsSL --retry 3 https://d2lang.com/install.sh -o /tmp/install-d2.sh
-sh /tmp/install-d2.sh --version v0.7.1
+bash scripts/install-d2.sh v0.7.1
 ```
 
 ### Basic usage
