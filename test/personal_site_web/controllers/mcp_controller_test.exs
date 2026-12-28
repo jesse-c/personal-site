@@ -102,14 +102,14 @@ defmodule PersonalSiteWeb.MCPControllerTest do
   end
 
   describe "terminate_session/2" do
-    test "terminates session with valid session ID", %{conn: conn} do
+    test "rejects unknown session ID", %{conn: conn} do
       conn =
         conn
         |> put_req_header("mcp-session-id", "test-session-123")
         |> delete("/mcp")
 
-      assert conn.status == 200
-      # No CORS headers expected since we removed them
+      assert conn.status == 404
+      assert json_response(conn, 404) == %{"error" => "Unknown session"}
     end
 
     test "returns 400 when session ID is missing", %{conn: conn} do
@@ -127,8 +127,8 @@ defmodule PersonalSiteWeb.MCPControllerTest do
         |> put_req_header("mcp-session-id", "test-session-123")
         |> delete("/mcp")
 
-      # Origin validation was removed, so this should succeed
-      assert conn.status == 200
+      # Origin validation was removed, so the unknown session is simply rejected
+      assert conn.status == 404
     end
   end
 end

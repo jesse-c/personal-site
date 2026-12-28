@@ -50,8 +50,7 @@ defmodule PersonalSite.Application do
       # http/https
       PersonalSiteWeb.Endpoint,
       PersonalSiteWeb.Presence,
-      isolated_shoutbox_supervisor,
-      PersonalSiteWeb.MCPServer
+      isolated_shoutbox_supervisor
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html

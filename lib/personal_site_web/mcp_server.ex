@@ -1,14 +1,11 @@
 defmodule PersonalSiteWeb.MCPServer do
   @moduledoc """
-  MCP (Model Context Protocol) Server implementation for Personal Site blog.
+  Stateless JSON-RPC 2.0 MCP request handler.
 
-  Provides tools for:
-  - list_blog_posts: List all blog posts with metadata
-  - read_blog_post: Read a specific blog post by slug
+  All work runs in the calling process, so requests are never serialised
+  through a shared GenServer and malformed input cannot crash a global
+  process.
   """
-
-  use GenServer
-  require Logger
 
   alias PersonalSite.Blog
   alias PersonalSiteWeb.MCPErrors
@@ -55,29 +52,10 @@ defmodule PersonalSiteWeb.MCPServer do
     }
   ]
 
-  def start_link(opts \\ []) do
-    name = Keyword.get(opts, :name, __MODULE__)
-    GenServer.start_link(__MODULE__, opts, name: name)
-  end
+  @spec handle_request(term(), term()) :: map()
+  def handle_request(method, params \\ %{})
 
-  @impl true
-  def init(_opts) do
-    Logger.info("MCP Server started for Personal Site Blog")
-    {:ok, %{}}
-  end
-
-  def handle_request(method, params \\ %{}, server \\ __MODULE__),
-    do: GenServer.call(server, {:handle_request, method, params})
-
-  @impl true
-  def handle_call({:handle_request, method, params}, _from, state) do
-    response = process_request(method, params)
-    {:reply, response, state}
-  end
-
-  defp process_request(method, params)
-
-  defp process_request("initialize", _params) do
+  def handle_request("initialize", _params) do
     success_response(%{
       "protocolVersion" => @server_info["protocolVersion"],
       "capabilities" => @server_info["capabilities"],
@@ -85,62 +63,52 @@ defmodule PersonalSiteWeb.MCPServer do
     })
   end
 
-  defp process_request("tools/list", _params), do: success_response(%{"tools" => @tools})
+  def handle_request("tools/list", _params), do: success_response(%{"tools" => @tools})
 
-  defp process_request("tools/call", %{"name" => tool_name, "arguments" => args}) do
+  def handle_request("tools/call", %{"name" => tool_name, "arguments" => args})
+      when is_binary(tool_name) and is_map(args) do
     case execute_tool(tool_name, args) do
       {:ok, result} -> success_response(result)
       {:error, message} -> error_response(MCPErrors.invalid_params(), message)
     end
   end
 
-  defp process_request(method, _params),
-    do: error_response(MCPErrors.method_not_found(), "Method not found: #{method}")
+  def handle_request("tools/call", _params),
+    do: error_response(MCPErrors.invalid_params(), "Invalid tools/call parameters")
+
+  def handle_request(method, _params) do
+    error_response(MCPErrors.method_not_found(), "Method not found: #{method_name(method)}")
+  end
+
+  defp method_name(method) when is_binary(method), do: method
+  defp method_name(method) when is_atom(method), do: Atom.to_string(method)
+  defp method_name(_method), do: "unknown"
 
   defp execute_tool("list_blog_posts", args) do
-    limit = Map.get(args, "limit")
+    with {:ok, posts} <- maybe_limit_posts(Blog.all_posts(), Map.get(args, "limit")) do
+      content = [
+        %{
+          "type" => "text",
+          "text" =>
+            "Blog Posts:\n\n" <> format_posts_list(Enum.map(posts, &format_post_summary/1))
+        }
+      ]
 
-    Blog.all_posts()
-    |> maybe_limit_posts(limit)
-    |> case do
-      {:ok, posts} ->
-        formatted_posts = Enum.map(posts, &format_post_summary/1)
-
-        content = [
-          %{
-            "type" => "text",
-            "text" => "Blog Posts:\n\n" <> format_posts_list(formatted_posts)
-          }
-        ]
-
-        {:ok, %{"content" => content, "isError" => false}}
-
-      {:error, message} ->
-        {:error, message}
+      {:ok, %{"content" => content, "isError" => false}}
     end
   end
 
-  defp execute_tool("read_blog_post", %{"slug" => slug}) do
+  defp execute_tool("read_blog_post", %{"slug" => slug}) when is_binary(slug) do
     post = Blog.get_post_by_slug!(slug)
-
-    content = [
-      %{
-        "type" => "text",
-        "text" => format_full_post(post)
-      }
-    ]
-
+    content = [%{"type" => "text", "text" => format_full_post(post)}]
     {:ok, %{"content" => content, "isError" => false}}
   rescue
-    Blog.NotFoundError ->
-      {:error, "Blog post with slug '#{slug}' not found"}
+    Blog.NotFoundError -> {:error, "Blog post with slug '#{slug}' not found"}
   end
 
   defp execute_tool("read_blog_post", _args), do: {:error, "Missing required parameter: slug"}
-
   defp execute_tool(tool_name, _args), do: {:error, "Unknown tool: #{tool_name}"}
 
-  defp maybe_limit_posts(posts, limit)
   defp maybe_limit_posts(posts, nil), do: {:ok, posts}
 
   defp maybe_limit_posts(posts, limit) when is_integer(limit) and limit > 0,
@@ -149,7 +117,7 @@ defmodule PersonalSiteWeb.MCPServer do
   defp maybe_limit_posts(_posts, limit) when is_integer(limit) and limit <= 0,
     do: {:error, "Limit must be greater than 0"}
 
-  defp maybe_limit_posts(_posts, _), do: {:error, "Limit must be an integer"}
+  defp maybe_limit_posts(_posts, _limit), do: {:error, "Limit must be an integer"}
 
   defp format_post_summary(post),
     do: %{
@@ -186,18 +154,14 @@ defmodule PersonalSiteWeb.MCPServer do
     """
   end
 
-  defp success_response(result),
-    do: %{
-      "jsonrpc" => "2.0",
-      "result" => result
-    }
+  defp success_response(result) do
+    %{"jsonrpc" => "2.0", "result" => result}
+  end
 
-  defp error_response(code, message),
-    do: %{
+  defp error_response(code, message) do
+    %{
       "jsonrpc" => "2.0",
-      "error" => %{
-        "code" => code,
-        "message" => message
-      }
+      "error" => %{"code" => code, "message" => message}
     }
+  end
 end

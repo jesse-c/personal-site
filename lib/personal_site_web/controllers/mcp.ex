@@ -95,8 +95,8 @@ defmodule PersonalSiteWeb.MCPController do
       {:ok, %{"result" => _}} ->
         conn |> put_status(202) |> json(%{})
 
-      {:error, decode_error} ->
-        send_parse_error(conn, "Parse error: #{inspect(decode_error)}")
+      {:error, _decode_error} ->
+        send_parse_error(conn, "Parse error")
     end
   end
 
@@ -148,7 +148,7 @@ defmodule PersonalSiteWeb.MCPController do
     request_params = Map.get(request, "params", %{})
     id = Map.get(request, "id")
 
-    response = MCPServer.handle_request(method, request_params)
+    response = dispatch(method, request_params)
     response = if id, do: Map.put(response, "id", id), else: response
 
     if wants_stream do
@@ -183,7 +183,7 @@ defmodule PersonalSiteWeb.MCPController do
         request_params = Map.get(request, "params", %{})
         id = Map.get(request, "id")
 
-        response = MCPServer.handle_request(method, request_params)
+        response = dispatch(method, request_params)
         if id, do: Map.put(response, "id", id), else: response
       end)
 
@@ -194,6 +194,20 @@ defmodule PersonalSiteWeb.MCPController do
       |> put_resp_content_type("application/json")
       |> json(responses)
     end
+  end
+
+  defp dispatch(method, params) when is_binary(method) and is_map(params) do
+    MCPServer.handle_request(method, params)
+  end
+
+  defp dispatch(_method, _params) do
+    %{
+      "jsonrpc" => "2.0",
+      "error" => %{
+        "code" => MCPErrors.invalid_request(),
+        "message" => "Invalid request"
+      }
+    }
   end
 
   defp send_streamed_response(conn, responses) do
@@ -258,9 +272,9 @@ defmodule PersonalSiteWeb.MCPController do
       session_id = get_req_header(conn, "mcp-session-id") |> List.first()
 
       if session_id do
-        # Terminate the session (implementation specific)
-        # For now, just return 200 OK to indicate successful termination
-        send_resp(conn, 200, "")
+        conn
+        |> put_status(404)
+        |> json(%{"error" => "Unknown session"})
       else
         # No session ID provided, return 400 Bad Request
         conn

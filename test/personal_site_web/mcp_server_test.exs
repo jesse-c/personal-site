@@ -1,10 +1,7 @@
 defmodule PersonalSiteWeb.MCPServerTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias PersonalSiteWeb.MCPServer
-
-  # Note: Using async: false because we're testing a globally named GenServer
-  # In production apps, consider using dynamic server names for async testing
 
   describe "initialize request" do
     test "returns server info and capabilities" do
@@ -182,6 +179,43 @@ defmodule PersonalSiteWeb.MCPServerTest do
       assert Map.has_key?(response["error"], "message")
       assert is_integer(response["error"]["code"])
       assert is_binary(response["error"]["message"])
+    end
+  end
+
+  describe "malformed input" do
+    test "non-string method returns method not found without raising" do
+      for method <- [%{}, [], 123, nil, true] do
+        response = MCPServer.handle_request(method)
+        assert response["jsonrpc"] == "2.0"
+        assert response["error"]["code"] == -32_601
+      end
+    end
+
+    test "non-string tool name returns invalid params without raising" do
+      response = MCPServer.handle_request("tools/call", %{"name" => %{}, "arguments" => %{}})
+      assert response["error"]["code"] == -32_602
+    end
+
+    test "non-map arguments return invalid params without raising" do
+      response =
+        MCPServer.handle_request("tools/call", %{"name" => "list_blog_posts", "arguments" => []})
+
+      assert response["error"]["code"] == -32_602
+    end
+
+    test "non-string slug returns missing slug error without raising" do
+      response =
+        MCPServer.handle_request("tools/call", %{
+          "name" => "read_blog_post",
+          "arguments" => %{"slug" => %{}}
+        })
+
+      assert response["error"]["code"] == -32_602
+    end
+
+    test "malformed params are rejected" do
+      response = MCPServer.handle_request("tools/call", "invalid")
+      assert response["error"]["code"] == -32_602
     end
   end
 end
