@@ -30,9 +30,17 @@ let csrfToken = document
 
 let Hooks = { VegaChart };
 
+const CURSOR_THROTTLE_MS = 50;
+
 Hooks.TrackClientCursor = {
   mounted() {
-    document.addEventListener("mousemove", (e) => {
+    let lastSent = 0;
+
+    this.handleMouseMove = (e) => {
+      const now = performance.now();
+      if (now - lastSent < CURSOR_THROTTLE_MS) return;
+      lastSent = now;
+
       // Do as a percentage as people's windows will be different sizes.
       //
       // Small offset, relative to the cursor.
@@ -40,7 +48,13 @@ Hooks.TrackClientCursor = {
       const y = ((e.pageY - 11) / window.innerHeight) * 100; // in %
 
       this.pushEvent("cursor-move", { x, y });
-    });
+    };
+
+    document.addEventListener("mousemove", this.handleMouseMove);
+  },
+
+  destroyed() {
+    document.removeEventListener("mousemove", this.handleMouseMove);
   },
 };
 

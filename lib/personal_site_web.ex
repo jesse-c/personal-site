@@ -120,21 +120,23 @@ defmodule PersonalSiteWeb do
       # Don't make any changes to the socket itself here.
       @impl true
       def handle_event("cursor-move", %{"x" => x, "y" => y}, socket) do
-        key = socket.id
-        payload = %{x: x, y: y}
-
-        metas =
-          Presence.get_by_key(Cursors.topic(), key)[:metas]
-          # Get the first item from the presence information, since I overwrite
-          # the latest mouse position
-          |> List.first()
-          # Set the latest mouse position
-          |> Map.merge(payload)
-
-        Presence.update(self(), Cursors.topic(), key, metas)
-
-        {:noreply, socket}
+        with {:ok, x} <- Cursors.position(x),
+             {:ok, y} <- Cursors.position(y),
+             %{metas: [meta | _]} <- Presence.get_by_key(Cursors.topic(), socket.id),
+             :ok <-
+               Presence.update(
+                 self(),
+                 Cursors.topic(),
+                 socket.id,
+                 Map.merge(meta, %{x: x, y: y})
+               ) do
+          {:noreply, socket}
+        else
+          _ -> {:noreply, socket}
+        end
       end
+
+      def handle_event("cursor-move", _params, socket), do: {:noreply, socket}
 
       defoverridable mount: 3
 

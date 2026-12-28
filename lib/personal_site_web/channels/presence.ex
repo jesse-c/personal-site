@@ -23,7 +23,7 @@ defmodule PersonalSiteWeb.Presence do
       case get_by_key(Cursors.topic(), key) do
         %{metas: [meta | _]} ->
           # Found existing user, keep their name and color
-          {meta.name, meta.hsl}
+          {meta.name, Cursors.get_hsl(meta.name)}
 
         _ ->
           # New user, generate name and color
@@ -67,7 +67,12 @@ defmodule PersonalSiteWeb.Presence do
       # Get the first item from the presence information, since I overwrite
       # the latest mouse position
       |> List.first()
+      |> case do
+        nil -> nil
+        meta -> Map.put(meta, :hsl, safe_hsl(meta.name))
+      end
     end)
+    |> Enum.reject(&is_nil/1)
   end
 
   def combine_presence_changes(users, joins, leaves),
@@ -86,14 +91,26 @@ defmodule PersonalSiteWeb.Presence do
     case Enum.find(users, &(&1.socket_id == user_joining)) do
       nil ->
         [
-          %{socket_id: user_joining, x: meta.x, y: meta.y, name: meta.name, hsl: meta.hsl}
+          %{
+            socket_id: user_joining,
+            x: safe_xy(meta.x),
+            y: safe_xy(meta.y),
+            name: meta.name,
+            hsl: safe_hsl(meta.name)
+          }
           | users
         ]
 
       user ->
         Enum.map(users, fn
           %{socket_id: ^user_joining} ->
-            %{user | x: meta.x, y: meta.y, name: meta.name, hsl: meta.hsl}
+            %{
+              user
+              | x: safe_xy(meta.x),
+                y: safe_xy(meta.y),
+                name: meta.name,
+                hsl: safe_hsl(meta.name)
+            }
 
           other_user ->
             other_user
@@ -106,4 +123,11 @@ defmodule PersonalSiteWeb.Presence do
       Enum.reduce(leaves, users, fn {user_leaving, %{metas: [_ | _]}}, _socket ->
         Enum.reject(users, fn user -> user.socket_id == user_leaving end)
       end)
+
+  defp safe_hsl(name) when is_binary(name), do: Cursors.get_hsl(name)
+  defp safe_hsl(_name), do: "hsl(0, 0%, 0%)"
+
+  defp safe_xy(value) do
+    if Cursors.valid_position?(value), do: value, else: nil
+  end
 end

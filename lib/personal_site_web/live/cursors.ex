@@ -9,7 +9,7 @@ defmodule PersonalSiteWeb.Live.Cursors do
     ~H"""
     <ul class="list-none z-50" id="cursors" phx-hook="TrackClientCursor">
       <li
-        :for={user <- Enum.filter(@users, &(not is_nil(&1.x) && not is_nil(&1.y)))}
+        :for={user <- Enum.filter(@users, &valid_cursor?/1)}
         style={"color: #{user.hsl}; left: #{user.x}%; top: #{user.y}%"}
         class="flex flex-col absolute pointer-events-none whitespace-nowrap overflow-hidden"
       >
@@ -29,5 +29,10 @@ defmodule PersonalSiteWeb.Live.Cursors do
       </li>
     </ul>
     """
+  end
+
+  defp valid_cursor?(user) do
+    PersonalSite.Cursors.valid_position?(user.x) and
+      PersonalSite.Cursors.valid_position?(user.y)
   end
 end
