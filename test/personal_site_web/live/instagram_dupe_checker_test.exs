@@ -89,7 +89,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
 
     test "does nothing when disabled" do
       Application.put_env(:personal_site, PersonalSiteWeb.Pushover, enabled: false)
-      assert :ok = PushoverClient.notify({:ok, []})
+      assert :ok = PushoverClient.notify("Prediction returned")
     end
 
     test "dispatches asynchronously without crashing on HTTP errors" do
@@ -103,7 +103,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
         Req.Test.transport_error(conn, :timeout)
       end)
 
-      assert :ok = PushoverClient.notify({:ok, []})
+      assert :ok = PushoverClient.notify("Prediction returned")
     end
   end
 end

@@ -127,7 +127,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
       response =
         consume_uploaded_entries(socket, :candidate, fn %{path: path}, _entry ->
           result = predict(path)
-          PushoverClient.notify(result)
+          PushoverClient.notify("Prediction returned")
           print_prediction(result)
           File.rm(path)
 

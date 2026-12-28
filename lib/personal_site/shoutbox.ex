@@ -13,6 +13,7 @@ defmodule PersonalSite.Shoutbox do
   require Logger
 
   alias PersonalSite.Redis
+  alias PersonalSiteWeb.Live.InstagramDupeChecker.PushoverClient
   alias PersonalSite.Shoutbox.Shout
 
   @topic "shoutbox"
@@ -165,25 +166,7 @@ defmodule PersonalSite.Shoutbox do
       "shout sent from #{shout.name} at #{DateTime.to_iso8601(shout.timestamp)}: #{shout.message}"
 
     Logger.debug(message)
-
-    pushover = Application.get_env(:personal_site, PersonalSiteWeb.Pushover) || []
-
-    if Keyword.get(pushover, :enabled, false) do
-      payload = %{
-        token: Keyword.get(pushover, :api_key),
-        user: Keyword.get(pushover, :user_key),
-        message: message
-      }
-
-      case Task.Supervisor.start_child(PersonalSite.TaskSupervisor, fn ->
-             Req.post("https://api.pushover.net/1/messages.json", json: payload)
-           end) do
-        {:ok, _pid} -> :ok
-        {:error, reason} -> Logger.warning("failed to notify Pushover: #{inspect(reason)}")
-      end
-    end
-
-    :ok
+    PushoverClient.notify(message)
   end
 
   defp schedule_health_check do

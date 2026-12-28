@@ -1,21 +1,27 @@
 defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PushoverClient do
   @moduledoc """
-  Asynchronously notifies Pushover when a prediction completes.
+  Asynchronously sends Pushover notifications.
   """
 
   require Logger
 
   @url "https://api.pushover.net/1/messages.json"
 
-  @spec notify(term()) :: :ok
-  def notify(_result) do
+  @doc """
+  Sends `message` to Pushover if notifications are enabled.
+
+  Runs in a supervised task with non-bang `Req.post/2` so latency or errors
+  never block or crash the caller.
+  """
+  @spec notify(String.t()) :: :ok
+  def notify(message) when is_binary(message) do
     config = Application.get_env(:personal_site, PersonalSiteWeb.Pushover) || []
 
     if Keyword.get(config, :enabled, false) do
       payload = %{
         token: Keyword.get(config, :api_key),
         user: Keyword.get(config, :user_key),
-        message: "Prediction returned"
+        message: message
       }
 
       start_notification(payload)
