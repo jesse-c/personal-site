@@ -10,14 +10,23 @@ defmodule PersonalSiteWeb.MCPController do
       conn = unquote(conn)
       _params = unquote(params)
 
-      if match?(
-           {:deny, _ms_until_next_window},
-           PersonalSite.RateLimit.hit(
-             "save:#{:inet.ntoa(conn.remote_ip)}",
-             :timer.minutes(10),
-             10
-           )
-         ) do
+      rate_limited? =
+        case conn.remote_ip do
+          ip when is_tuple(ip) ->
+            match?(
+              {:deny, _ms_until_next_window},
+              PersonalSite.RateLimit.hit(
+                "save:#{ip |> :inet.ntoa() |> to_string()}",
+                :timer.minutes(10),
+                10
+              )
+            )
+
+          _ ->
+            true
+        end
+
+      if rate_limited? do
         conn
         |> put_status(429)
         |> json(%{"error" => "Try again later"})

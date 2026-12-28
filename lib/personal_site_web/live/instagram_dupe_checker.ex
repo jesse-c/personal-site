@@ -116,12 +116,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
 
   @impl Phoenix.LiveView
   def handle_event("save", _params, socket) do
-    ip = socket.assigns[:client_ip] || "unknown"
-
-    if match?(
-         {:deny, _ms_until_next_window},
-         PersonalSite.RateLimit.hit("dupe_check:#{ip}", :timer.minutes(10), 10)
-       ) do
+    if rate_limited?(socket) do
       socket =
         socket
         |> clear_flash()
@@ -140,6 +135,19 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
         end)
 
       {:noreply, assign(socket, :response, response)}
+    end
+  end
+
+  defp rate_limited?(socket) do
+    case socket.assigns[:client_ip] do
+      ip when is_binary(ip) ->
+        match?(
+          {:deny, _ms_until_next_window},
+          PersonalSite.RateLimit.hit("dupe_check:#{ip}", :timer.minutes(10), 10)
+        )
+
+      _ ->
+        true
     end
   end
 

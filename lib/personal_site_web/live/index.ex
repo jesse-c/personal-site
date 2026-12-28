@@ -39,10 +39,7 @@ defmodule PersonalSiteWeb.Live.Index do
   end
 
   def handle_event("save", %{"message" => message}, socket) do
-    if match?(
-         {:deny, _ms_until_next_window},
-         PersonalSite.RateLimit.hit("save:#{socket.assigns[:client_ip]}", :timer.minutes(10), 10)
-       ) do
+    if rate_limited?(socket) do
       socket =
         socket
         |> clear_flash()
@@ -76,6 +73,19 @@ defmodule PersonalSiteWeb.Live.Index do
       )
 
       {:noreply, socket}
+    end
+  end
+
+  defp rate_limited?(socket) do
+    case socket.assigns[:client_ip] do
+      ip when is_binary(ip) ->
+        match?(
+          {:deny, _ms_until_next_window},
+          PersonalSite.RateLimit.hit("save:#{ip}", :timer.minutes(10), 10)
+        )
+
+      _ ->
+        true
     end
   end
 
