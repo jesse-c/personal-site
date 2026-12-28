@@ -8,16 +8,32 @@ defmodule PersonalSite.Plausible do
   @doc """
   Track a page view event to Plausible Analytics.
 
-  This function is fire-and-forget - it runs asynchronously and won't block
-  the request or cause failures if Plausible is unavailable.
+  Runs asynchronously under a capped `Task.Supervisor` so it won't block
+  the request, spawn unbounded processes, or fail requests if Plausible is
+  unavailable.
   """
-  def track_pageview(path, user_agent, ip_address, method \\ nil) do
-    Task.start(fn ->
-      Enum.each(
-        get_site_domains(),
-        &send_event("pageview", path, user_agent, ip_address, &1, method)
-      )
-    end)
+  def track_pageview(
+        path,
+        user_agent,
+        ip_address,
+        method \\ nil,
+        supervisor \\ PersonalSite.TaskSupervisor
+      ) do
+    case Task.Supervisor.start_child(supervisor, fn ->
+           Enum.each(
+             get_site_domains(),
+             &send_event("pageview", path, user_agent, ip_address, &1, method)
+           )
+         end) do
+      {:ok, _pid} ->
+        :ok
+
+      {:error, :max_children} ->
+        Logger.warning("Plausible task limit reached, dropping event")
+
+      {:error, reason} ->
+        Logger.warning("Failed to start Plausible task: #{inspect(reason)}")
+    end
   end
 
   defp send_event(name, path, user_agent, ip_address, domain, method) do
@@ -58,7 +74,7 @@ defmodule PersonalSite.Plausible do
 
       headers = [
         {"Content-Type", "application/json"},
-        {"User-Agent", user_agent || "MCP-Server/1.0"},
+        {"User-Agent", sanitise_user_agent(user_agent)},
         {"X-Forwarded-For", format_ip(ip_address)},
         {"Authorization", "Bearer #{api_key}"}
       ]
@@ -98,6 +114,24 @@ defmodule PersonalSite.Plausible do
 
     Enum.filter([host, host_alt], &(&1 != nil))
   end
+
+  @doc """
+  Sanitise an incoming `User-Agent` header before forwarding it.
+
+  Strips control characters (including CR/LF), trims whitespace, and caps
+  length. Falls back when empty or non-binary.
+  """
+  def sanitise_user_agent(user_agent) when is_binary(user_agent) do
+    sanitised =
+      user_agent
+      |> String.replace(~r/[\r\n\x00-\x1F\x7F]+/, " ")
+      |> String.trim()
+      |> String.slice(0, 256)
+
+    if sanitised == "", do: "MCP-Server/1.0", else: sanitised
+  end
+
+  def sanitise_user_agent(_), do: "MCP-Server/1.0"
 
   defp format_ip(ip_address)
 

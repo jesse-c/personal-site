@@ -46,6 +46,7 @@ defmodule PersonalSite.Application do
     children = [
       PersonalSiteWeb.Telemetry,
       {Phoenix.PubSub, name: PersonalSite.PubSub},
+      {Task.Supervisor, name: PersonalSite.TaskSupervisor, max_children: 50},
       # http/https
       PersonalSiteWeb.Endpoint,
       PersonalSiteWeb.Presence,
