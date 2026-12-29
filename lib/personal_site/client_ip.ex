@@ -13,7 +13,7 @@ defmodule PersonalSite.ClientIP do
   @doc """
   Resolves the client IP for a `Plug.Conn`.
 
-  Falls back to the peer address when the header is absent or unparseable.
+  Falls back to the peer address when the header is absent or unparsable.
   """
   @spec from_conn(Plug.Conn.t()) :: :inet.ip_address()
   def from_conn(conn) do
