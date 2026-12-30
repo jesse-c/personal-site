@@ -32,15 +32,15 @@ let Hooks = { VegaChart };
 
 Hooks.TrackClientCursor = {
   mounted() {
-    let pending = null;
+    this.pendingFrame = null;
     let lastEvent = null;
 
     this.handleMouseMove = (e) => {
       lastEvent = e;
-      if (pending) return;
+      if (this.pendingFrame !== null) return;
 
-      pending = requestAnimationFrame(() => {
-        pending = null;
+      this.pendingFrame = requestAnimationFrame(() => {
+        this.pendingFrame = null;
         const { pageX, pageY } = lastEvent;
 
         // Do as a percentage as people's windows will be different sizes.
@@ -58,7 +58,10 @@ Hooks.TrackClientCursor = {
 
   destroyed() {
     document.removeEventListener("mousemove", this.handleMouseMove);
-    if (pending) cancelAnimationFrame(pending);
+    if (this.pendingFrame !== null) {
+      cancelAnimationFrame(this.pendingFrame);
+      this.pendingFrame = null;
+    }
   },
 };
 
