@@ -72,6 +72,28 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
       assert {:error, "Request failed with status 500"} =
                PredictionClient.similar_images(@jpeg, "x.jpg")
     end
+
+    test "retries cold-start errors until the prediction service wakes" do
+      {:ok, counter} = Agent.start_link(fn -> 0 end)
+
+      client =
+        stub_client(fn env ->
+          attempt = Agent.get_and_update(counter, fn n -> {n + 1, n + 1} end)
+
+          if attempt < 3 do
+            {:ok, %{env | status: 502, body: ""}}
+          else
+            {:ok, %{env | status: 200, body: "{\"similar_images\": [{\"rank\": 1}]}"}}
+          end
+        end)
+
+      Application.put_env(:personal_site, PredictionClient, client: client)
+
+      assert {:ok, [%{"rank" => 1}]} =
+               PredictionClient.similar_images(@jpeg, "x.jpg")
+
+      assert Agent.get(counter, & &1) == 3
+    end
   end
 
   describe "PushoverClient.notify/1" do

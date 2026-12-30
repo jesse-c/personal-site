@@ -5,7 +5,11 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient do
 
   require Logger
 
-  @timeout_ms 30_000
+  # The checker is a Railway Serverless service. The first request wakes it and
+  # Railway may return a 502 while the container starts, so every attempt needs
+  # to leave enough time for the service's S3 and model warm-up.
+  @timeout_ms 120_000
+  @max_retries 3
   @max_file_size 12_000_000
 
   def max_file_size, do: @max_file_size
@@ -37,16 +41,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient do
         Tesla.Multipart.new()
         |> Tesla.Multipart.add_file_content(data, filename, name: "image")
 
-      case Tesla.post(client(), endpoint(), multipart) do
-        {:ok, %Tesla.Env{status: 200, body: body}} ->
-          decode(body)
-
-        {:ok, %Tesla.Env{status: status}} ->
-          {:error, "Request failed with status #{status}"}
-
-        {:error, error} ->
-          {:error, "Request failed: #{inspect(error)}"}
-      end
+      post_with_retry(multipart)
     end
   end
 
@@ -71,6 +66,34 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient do
     end
   end
 
+  defp post_with_retry(multipart, attempt \\ 1) do
+    case Tesla.post(client(), endpoint(), multipart) do
+      {:ok, %Tesla.Env{status: 200, body: body}} ->
+        decode(body)
+
+      {:ok, %Tesla.Env{status: status}} when status in [502, 503] and attempt <= @max_retries ->
+        Logger.info("Wake-up request to InstagramDupeChecker returned #{status}; retrying")
+        Process.sleep(backoff(attempt))
+        post_with_retry(multipart, attempt + 1)
+
+      {:ok, %Tesla.Env{status: status}} when status in [502, 503] ->
+        {:error, "Request failed with status #{status}"}
+
+      {:ok, %Tesla.Env{status: status}} ->
+        {:error, "Request failed with status #{status}"}
+
+      {:error, error} when attempt <= @max_retries ->
+        Logger.info("InstagramDupeChecker connection failed; retrying: #{inspect(error)}")
+        Process.sleep(backoff(attempt))
+        post_with_retry(multipart, attempt + 1)
+
+      {:error, error} ->
+        {:error, "Request failed: #{inspect(error)}"}
+    end
+  end
+
+  defp backoff(attempt), do: 1_000 * attempt
+
   @doc false
   def middleware do
     [
@@ -81,7 +104,8 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient do
 
   @doc false
   def adapter do
-    {Tesla.Adapter.Hackney, transport_opts: [inet6: true], recv_timeout: @timeout_ms}
+    {Tesla.Adapter.Hackney,
+     transport_opts: [inet6: true], recv_timeout: @timeout_ms, connect_timeout: 5_000}
   end
 
   defp decode(body) when is_binary(body) do
