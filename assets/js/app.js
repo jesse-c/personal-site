@@ -85,29 +85,33 @@ liveSocket.connect();
 window.liveSocket = liveSocket;
 
 // Copy button for code blocks
-let copyScrollHandlers = [];
+const copyScrollHandlers = new Map();
 
 function addCopyButtons() {
   document.querySelectorAll("pre").forEach((pre) => {
-    if (pre.querySelector(".copy-button")) return;
+    let button = pre.querySelector(".copy-button");
 
-    const button = document.createElement("button");
-    button.className = "copy-button";
-    button.textContent = "Copy";
+    if (!button) {
+      button = document.createElement("button");
+      button.className = "copy-button";
+      button.textContent = "Copy";
 
-    // Handle the actual copying
-    button.addEventListener("click", () => {
-      const code = pre.querySelector("code") ?? pre;
-      navigator.clipboard.writeText(code.innerText).then(() => {
-        button.textContent = "Copied!";
-        setTimeout(() => {
-          button.textContent = "Copy";
-        }, 2000);
+      // Handle the actual copying
+      button.addEventListener("click", () => {
+        const code = pre.querySelector("code") ?? pre;
+        navigator.clipboard.writeText(code.innerText).then(() => {
+          button.textContent = "Copied!";
+          setTimeout(() => {
+            button.textContent = "Copy";
+          }, 2000);
+        });
       });
-    });
 
-    // Attach it to the code block
-    pre.appendChild(button);
+      pre.appendChild(button);
+    }
+
+    // A reconnect can preserve the button while its scroll handler was removed.
+    if (copyScrollHandlers.has(pre)) return;
 
     // Float the button at the top when scrolling past the `pre`'s top
     // edge.
@@ -123,13 +127,14 @@ function addCopyButtons() {
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    copyScrollHandlers.push(onScroll);
+    copyScrollHandlers.set(pre, onScroll);
+    onScroll();
   });
 }
 
 function removeCopyButtons() {
   copyScrollHandlers.forEach((h) => window.removeEventListener("scroll", h));
-  copyScrollHandlers = [];
+  copyScrollHandlers.clear();
 }
 
 // Track 404 errors via Plausible custom event
