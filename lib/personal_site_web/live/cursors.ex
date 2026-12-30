@@ -11,7 +11,7 @@ defmodule PersonalSiteWeb.Live.Cursors do
       <li
         :for={user <- Enum.filter(@users, &(&1.x && &1.y))}
         style={"color: #{user.hsl}; left: #{user.x}%; top: #{user.y}%"}
-        class="flex flex-col absolute pointer-events-none whitespace-nowrap overflow-hidden"
+        class="flex flex-col fixed z-50 pointer-events-none whitespace-nowrap overflow-hidden"
       >
         <svg
           version="1.1"
