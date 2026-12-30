@@ -22,7 +22,10 @@ defmodule PersonalSiteWeb.Live.Cursors do
         >
           <circle cx="5" cy="5" r="5" fill="currentColor" />
         </svg>
-        <span style={"background-color: #{user.hsl};"} class="px-1 text-sm text-white">
+        <span
+          style={"background-color: #{user.hsl};"}
+          class="h-[10px] px-1 text-[10px] leading-[10px] text-white"
+        >
           {user.name}
         </span>
       </div>
