@@ -7,27 +7,26 @@ defmodule PersonalSiteWeb.Live.Cursors do
 
   def render(assigns) do
     ~H"""
-    <ul class="list-none z-50" id="cursors" phx-hook="TrackClientCursor">
-      <li
+    <div id="cursors" phx-hook="TrackClientCursor">
+      <div
         :for={user <- Enum.filter(@users, &(&1.x && &1.y))}
         style={"color: #{user.hsl}; left: #{user.x}%; top: #{user.y}%"}
-        class="flex flex-col fixed z-50 pointer-events-none whitespace-nowrap overflow-hidden"
+        class="fixed z-50 flex items-center gap-1 -translate-x-[5px] -translate-y-1/2 pointer-events-none whitespace-nowrap"
       >
         <svg
-          version="1.1"
-          width="25px"
-          height="25px"
+          width="10"
+          height="10"
+          class="shrink-0"
           xmlns="http://www.w3.org/2000/svg"
-          xmlns:xlink="http://www.w3.org/1999/xlink"
-          viewBox="0 0 21 21"
+          viewBox="0 0 10 10"
         >
           <circle cx="5" cy="5" r="5" fill="currentColor" />
         </svg>
-        <span style={"background-color: #{user.hsl};"} class="mt-1 ml-4 px-1 text-sm text-white">
+        <span style={"background-color: #{user.hsl};"} class="px-1 text-sm text-white">
           {user.name}
         </span>
-      </li>
-    </ul>
+      </div>
+    </div>
     """
   end
 end

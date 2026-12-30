@@ -44,10 +44,8 @@ Hooks.TrackClientCursor = {
         const { clientX, clientY } = lastEvent;
 
         // Do as a percentage as people's windows will be different sizes.
-        //
-        // Small offset, relative to the cursor.
-        const x = Math.max(0, Math.min(100, ((clientX - 8) / window.innerWidth) * 100));
-        const y = Math.max(0, Math.min(100, ((clientY - 11) / window.innerHeight) * 100));
+        const x = Math.max(0, Math.min(100, (clientX / window.innerWidth) * 100));
+        const y = Math.max(0, Math.min(100, (clientY / window.innerHeight) * 100));
 
         this.pushEvent("cursor-move", { x, y });
       });
