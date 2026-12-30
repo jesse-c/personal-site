@@ -11,11 +11,11 @@ defmodule PersonalSiteWeb.Live.Cursors do
       <div
         :for={user <- Enum.filter(@users, &(&1.x && &1.y))}
         style={"color: #{user.hsl}; left: #{user.x}%; top: #{user.y}%"}
-        class="fixed z-50 flex items-center gap-1 -translate-x-[5px] -translate-y-1/2 pointer-events-none whitespace-nowrap"
+        class="fixed z-50 flex items-center gap-1 -translate-x-[7px] -translate-y-1/2 pointer-events-none whitespace-nowrap"
       >
         <svg
-          width="10"
-          height="10"
+          width="14"
+          height="14"
           class="shrink-0"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 10 10"
@@ -24,7 +24,7 @@ defmodule PersonalSiteWeb.Live.Cursors do
         </svg>
         <span
           style={"background-color: #{user.hsl};"}
-          class="h-[10px] px-1 text-[10px] leading-[10px] text-white"
+          class="px-1 py-px text-[10px] leading-[12px] text-white"
         >
           {user.name}
         </span>
