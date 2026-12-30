@@ -1,12 +1,153 @@
 defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
   use ExUnit.Case, async: false
 
+  import Phoenix.ConnTest
+  import Phoenix.LiveViewTest
+
+  @endpoint PersonalSiteWeb.Endpoint
+
   alias PersonalSiteWeb.Live.InstagramDupeChecker.PredictionClient
   alias PersonalSiteWeb.Live.InstagramDupeChecker.PushoverClient
 
   @jpeg <<0xFF, 0xD8, 0xFF, 0xE0, "rest of image">>
 
   defp stub_client(fun), do: Tesla.client([], fun)
+
+  setup do
+    previous = Application.get_env(:personal_site, PredictionClient)
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:personal_site, PredictionClient, previous),
+        else: Application.delete_env(:personal_site, PredictionClient)
+    end)
+
+    :ok
+  end
+
+  describe "prediction LiveView" do
+    setup do
+      previous = Application.get_env(:personal_site, PersonalSiteWeb.Pushover)
+      Application.put_env(:personal_site, PersonalSiteWeb.Pushover, enabled: false)
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:personal_site, PersonalSiteWeb.Pushover, previous),
+          else: Application.delete_env(:personal_site, PersonalSiteWeb.Pushover)
+      end)
+
+      conn =
+        build_conn()
+        |> Plug.Conn.put_private(:live_view_connect_info, %{
+          peer_data: %{address: {127, 0, 0, 1}}
+        })
+
+      {:ok, view, _html} = live(conn, "/apps/instagram-dupe-checker")
+      %{view: view}
+    end
+
+    test "stalled predictions keep the LiveView responsive and prevent duplicate submissions", %{
+      view: view
+    } do
+      owner = self()
+
+      client =
+        stub_client(fn env ->
+          send(owner, {:prediction_started, self()})
+
+          receive do
+            :release_prediction ->
+              {:ok, %{env | status: 200, body: ~s({"similar_images": []})}}
+          after
+            5_000 -> {:error, :test_timeout}
+          end
+        end)
+
+      Application.put_env(:personal_site, PredictionClient, client: client)
+      upload_candidate(view, @jpeg)
+      submission = Task.async(fn -> render_submit(view, "save", %{}) end)
+      assert {:ok, html} = Task.yield(submission, 1_000)
+      assert html =~ "Checking for similar images"
+      assert_receive {:prediction_started, prediction_pid}
+      refute prediction_pid == view.pid
+      assert :sys.get_state(view.pid, 1_000).socket.assigns.predicting
+      assert render_submit(view, "save", %{}) =~ "Checking for similar images"
+      refute_receive {:prediction_started, _}
+      send(prediction_pid, :release_prediction)
+      assert render_async(view) =~ "Results"
+      refute :sys.get_state(view.pid).socket.assigns.predicting
+      assert :sys.get_state(view.pid).socket.assigns.uploads.candidate.entries == []
+    end
+
+    test "prediction errors restore the upload controls", %{view: view} do
+      Application.put_env(:personal_site, PredictionClient,
+        client: stub_client(fn env -> {:ok, %{env | status: 500, body: ""}} end)
+      )
+
+      upload_candidate(view, @jpeg)
+      render_submit(view, "save", %{})
+      assert render_async(view) =~ "Request failed with status 500"
+      refute :sys.get_state(view.pid).socket.assigns.predicting
+      refute has_element?(view, "input[type=file][disabled]")
+    end
+
+    @tag capture_log: true
+    test "task exits become an error without crashing the LiveView", %{view: view} do
+      Application.put_env(:personal_site, PredictionClient,
+        client: stub_client(fn _env -> exit(:prediction_test_failure) end)
+      )
+
+      upload_candidate(view, @jpeg)
+      render_submit(view, "save", %{})
+      assert render_async(view) =~ "Prediction failed. Please try again."
+      assert Process.alive?(view.pid)
+      refute :sys.get_state(view.pid).socket.assigns.predicting
+    end
+
+    test "invalid JPEG content is rejected before starting a prediction", %{view: view} do
+      owner = self()
+
+      Application.put_env(:personal_site, PredictionClient,
+        client: stub_client(fn _env -> send(owner, :unexpected_prediction) end)
+      )
+
+      upload_candidate(view, "not a JPEG")
+      assert render_submit(view, "save", %{}) =~ "File must be a JPEG"
+      refute_receive :unexpected_prediction
+      refute :sys.get_state(view.pid).socket.assigns.predicting
+    end
+
+    test "leaving the LiveView terminates its prediction task", %{view: view} do
+      Process.flag(:trap_exit, true)
+      owner = self()
+
+      Application.put_env(:personal_site, PredictionClient,
+        client:
+          stub_client(fn _env ->
+            send(owner, {:prediction_started, self()})
+
+            receive do
+              :never -> {:error, :unexpected}
+            end
+          end)
+      )
+
+      upload_candidate(view, @jpeg)
+      render_submit(view, "save", %{})
+      assert_receive {:prediction_started, pid}
+      monitor = Process.monitor(pid)
+      GenServer.stop(view.pid, {:shutdown, :left}, 10_000)
+      assert_receive {:DOWN, ^monitor, :process, ^pid, _reason}, 1_000
+    end
+  end
+
+  defp upload_candidate(view, content) do
+    view
+    |> file_input("#upload-form", :candidate, [
+      %{name: "test.jpg", content: content, type: "image/jpeg"}
+    ])
+    |> render_upload("test.jpg")
+  end
 
   describe "PredictionClient.verify_jpeg/1" do
     test "accepts JPEG magic bytes" do
@@ -121,11 +262,18 @@ defmodule PersonalSiteWeb.Live.InstagramDupeCheckerTest do
         user_key: "user"
       )
 
+      owner = self()
+      previous_options = Req.default_options()
+      Req.default_options(plug: {Req.Test, PushoverClient})
+      on_exit(fn -> Req.default_options(previous_options) end)
+
       Req.Test.stub(PushoverClient, fn conn ->
+        send(owner, :notification_attempted)
         Req.Test.transport_error(conn, :timeout)
       end)
 
       assert :ok = PushoverClient.notify("Prediction returned")
+      assert_receive :notification_attempted, 1_000
     end
   end
 end

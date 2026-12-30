@@ -14,7 +14,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
     {
       :ok,
       socket
-      |> assign(:response, nil)
+      |> assign(response: nil, predicting: false)
       |> assign(page_title: "Instagram Dupe Checker")
       |> allow_upload(
         :candidate,
@@ -25,6 +25,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
     }
   end
 
+  @impl Phoenix.LiveView
   def render(assigns) do
     ~H"""
     <.live_component module={PersonalSiteWeb.Live.Cursors} id="cursors" users={@users} />
@@ -38,11 +39,15 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
         phx-drop-target={@uploads.candidate.ref}
       >
         <form id="upload-form" phx-submit="save" phx-change="validate" class="space-y-3">
-          <.live_file_input upload={@uploads.candidate} class="rounded-sm text-sm block" />
+          <.live_file_input
+            upload={@uploads.candidate}
+            disabled={@predicting}
+            class="rounded-sm text-sm block"
+          />
 
           <button
             type="submit"
-            disabled={length(@uploads.candidate.entries) == 0}
+            disabled={@predicting or length(@uploads.candidate.entries) == 0}
             class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Upload
@@ -82,6 +87,7 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
           <% end %>
         </form>
       </div>
+      <p :if={@predicting} role="status" class="text-sm">Checking for similar images…</p>
       <%= if @response do %>
         <h2 class="text-md">Results</h2>
         <%= case @response do %>
@@ -115,6 +121,10 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
   end
 
   @impl Phoenix.LiveView
+  def handle_event("save", _params, %{assigns: %{predicting: true}} = socket) do
+    {:noreply, socket}
+  end
+
   def handle_event("save", _params, socket) do
     if rate_limited?(socket) do
       socket =
@@ -124,18 +134,44 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
 
       {:noreply, socket}
     else
-      response =
+      # Consume the upload while its temporary file exists. Only the bytes and
+      # filename cross into the task; LiveView owns cleanup of the upload file.
+      candidates =
         consume_uploaded_entries(socket, :candidate, fn %{path: path}, _entry ->
-          result = predict(path)
-          PushoverClient.notify("Prediction returned")
-          print_prediction(result)
-          File.rm(path)
-
-          {:ok, result}
+          {:ok, read_candidate(path)}
         end)
 
-      {:noreply, assign(socket, :response, response)}
+      case candidates do
+        [{:ok, data, filename}] ->
+          {:noreply,
+           socket
+           |> assign(predicting: true, response: nil)
+           |> start_async(:prediction, fn -> PredictionClient.similar_images(data, filename) end)}
+
+        [{:error, _reason} = error] ->
+          {:noreply, assign(socket, :response, [error])}
+
+        [] ->
+          {:noreply, socket}
+      end
     end
+  end
+
+  @impl Phoenix.LiveView
+  def handle_async(:prediction, {:ok, response}, socket) do
+    PushoverClient.notify("Prediction returned")
+    print_prediction(response)
+    {:noreply, assign(socket, predicting: false, response: [response])}
+  end
+
+  def handle_async(:prediction, {:exit, reason}, socket) do
+    Logger.warning("Prediction task failed: #{inspect(reason)}")
+
+    {:noreply,
+     assign(socket,
+       predicting: false,
+       response: [{:error, "Prediction failed. Please try again."}]
+     )}
   end
 
   defp rate_limited?(socket) do
@@ -151,10 +187,10 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
     end
   end
 
-  defp predict(path) do
+  defp read_candidate(path) do
     with {:ok, data} <- File.read(path),
          :ok <- PredictionClient.verify_jpeg(data) do
-      PredictionClient.similar_images(data, Path.basename(path))
+      {:ok, data, Path.basename(path)}
     else
       {:error, :invalid_image} ->
         {:error, "File must be a JPEG under #{PredictionClient.max_file_size_label()}"}
