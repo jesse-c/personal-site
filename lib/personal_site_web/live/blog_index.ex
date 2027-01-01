@@ -34,33 +34,34 @@ defmodule PersonalSiteWeb.Live.BlogIndex do
 
   def render(assigns) do
     ~H"""
-    <.live_component module={PersonalSiteWeb.Live.Cursors} id="cursors" users={@users} />
-    <h1 class="text-lg">Blog</h1>
-    <div class="space-y-3 mt-3">
-      <p class="text-sm"><.link navigate={~p"/blog/tags"}>All tags</.link></p>
-      <div :for={{year, months} <- @years} class="space-y-1">
-        <div><strong>{year}</strong></div>
-        <div class="space-y-3">
-          <div :for={{month, posts} <- months} class="space-y-1">
-            <div>{month_name(month)}</div>
-            <div :for={post <- posts} class="space-y-1">
-              <p class="text-sm">
-                <.link navigate={~p"/blog/#{post.slug}"}>
-                  {post.title}
-                </.link>
-              </p>
-              <p class="text-xs">
-                {post.date_created}
-                <%= if post.date_updated do %>
-                  (updated: {post.date_updated})
-                <% end %>
-                ･ <PersonalSiteWeb.TagsComponents.inline tags={post.tags} />
-              </p>
+    <Layouts.app flash={@flash} users={@users}>
+      <h1 class="text-lg">Blog</h1>
+      <div class="space-y-3 mt-3">
+        <p class="text-sm"><.link navigate={~p"/blog/tags"}>All tags</.link></p>
+        <div :for={{year, months} <- @years} class="space-y-1">
+          <div><strong>{year}</strong></div>
+          <div class="space-y-3">
+            <div :for={{month, posts} <- months} class="space-y-1">
+              <div>{month_name(month)}</div>
+              <div :for={post <- posts} class="space-y-1">
+                <p class="text-sm">
+                  <.link navigate={~p"/blog/#{post.slug}"}>
+                    {post.title}
+                  </.link>
+                </p>
+                <p class="text-xs">
+                  {post.date_created}
+                  <%= if post.date_updated do %>
+                    (updated: {post.date_updated})
+                  <% end %>
+                  ･ <PersonalSiteWeb.TagsComponents.inline tags={post.tags} />
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 end

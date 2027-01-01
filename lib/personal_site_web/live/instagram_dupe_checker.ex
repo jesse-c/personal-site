@@ -28,85 +28,89 @@ defmodule PersonalSiteWeb.Live.InstagramDupeChecker do
   @impl Phoenix.LiveView
   def render(assigns) do
     ~H"""
-    <.live_component module={PersonalSiteWeb.Live.Cursors} id="cursors" users={@users} />
-    <div class="space-y-3 md:w-1/2 md:max-w-1/2">
-      <h1 class="text-lg">Instagram dupe checker</h1>
-      <p class="text-sm">
-        Upload an image to find the likelihood of me having a posted a picture like this, including similar photos.
-      </p>
-      <div
-        class="lg:w-1/2 font-normal mb-8 p-3 rounded-sm border border-black dark:border-white"
-        phx-drop-target={@uploads.candidate.ref}
-      >
-        <form id="upload-form" phx-submit="save" phx-change="validate" class="space-y-3">
-          <.live_file_input
-            upload={@uploads.candidate}
-            disabled={@predicting}
-            class="rounded-sm text-sm block"
-          />
+    <Layouts.app flash={@flash} users={@users}>
+      <div class="space-y-3 md:w-1/2 md:max-w-1/2">
+        <h1 class="text-lg">Instagram dupe checker</h1>
+        <p class="text-sm">
+          Upload an image to find the likelihood of me having a posted a picture like this, including similar photos.
+        </p>
+        <div
+          class="lg:w-1/2 font-normal mb-8 p-3 rounded-sm border border-black dark:border-white"
+          phx-drop-target={@uploads.candidate.ref}
+        >
+          <form id="upload-form" phx-submit="save" phx-change="validate" class="space-y-3">
+            <.live_file_input
+              upload={@uploads.candidate}
+              disabled={@predicting}
+              class="rounded-sm text-sm block"
+            />
 
-          <button
-            type="submit"
-            disabled={@predicting or length(@uploads.candidate.entries) == 0}
-            class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Upload
-          </button>
-          <%= if length(@uploads.candidate.entries) > 0 do %>
-            <div class="text-sm space-y-3">
-              <hr class="border-dashed" />
-              <h2 class="text-md">Candidate</h2>
-              <%= for entry <- @uploads.candidate.entries do %>
-                <div class="gap-3 text-sm flex flex-col md:flex-row">
-                  <div class="w-100 lg:w-50">
-                    <span>{String.slice(entry.client_name, 0..9)}&hellip;</span>
+            <button
+              type="submit"
+              disabled={@predicting or length(@uploads.candidate.entries) == 0}
+              class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Upload
+            </button>
+            <%= if length(@uploads.candidate.entries) > 0 do %>
+              <div class="text-sm space-y-3">
+                <hr class="border-dashed" />
+                <h2 class="text-md">Candidate</h2>
+                <%= for entry <- @uploads.candidate.entries do %>
+                  <div class="gap-3 text-sm flex flex-col md:flex-row">
+                    <div class="w-100 lg:w-50">
+                      <span>{String.slice(entry.client_name, 0..9)}&hellip;</span>
+                    </div>
+                    <div class="w-100 lg:w-50">
+                      <progress value={entry.progress} max="100">{entry.progress}%</progress>
+                      <button
+                        type="button"
+                        phx-click="cancel-upload"
+                        phx-value-ref={entry.ref}
+                        aria-label="cancel"
+                      >
+                        &times;
+                      </button>
+                    </div>
                   </div>
-                  <div class="w-100 lg:w-50">
-                    <progress value={entry.progress} max="100">{entry.progress}%</progress>
-                    <button
-                      type="button"
-                      phx-click="cancel-upload"
-                      phx-value-ref={entry.ref}
-                      aria-label="cancel"
-                    >
-                      &times;
-                    </button>
-                  </div>
-                </div>
-                <%= for err <- upload_errors(@uploads.candidate, entry) do %>
+                  <%= for err <- upload_errors(@uploads.candidate, entry) do %>
+                    <p class="alert alert-danger">{error_to_string(err)}</p>
+                  <% end %>
+                  <figure>
+                    <.live_img_preview entry={entry} />
+                  </figure>
+                <% end %>
+                <%= for err <- upload_errors(@uploads.candidate) do %>
                   <p class="alert alert-danger">{error_to_string(err)}</p>
                 <% end %>
-                <figure>
-                  <.live_img_preview entry={entry} />
-                </figure>
-              <% end %>
-              <%= for err <- upload_errors(@uploads.candidate) do %>
-                <p class="alert alert-danger">{error_to_string(err)}</p>
-              <% end %>
-            </div>
+              </div>
+            <% end %>
+          </form>
+        </div>
+        <p :if={@predicting} role="status" class="text-sm">Checking for similar images…</p>
+        <%= if @response do %>
+          <h2 class="text-md">Results</h2>
+          <%= case @response do %>
+            <% [{:ok, similar_images}] -> %>
+              <div class="gap-3 text-sm flex flex-col md:flex-row">
+                <%= for image <- similar_images do %>
+                  <div class="w-full lg:w-1/5 p-3 rounded-sm border border-dashed border-black dark:border-white space-y-3">
+                    <span>#{image["rank"]}</span>
+                    <img
+                      src={"data:image/jpeg;base64,#{image["image_base64"]}"}
+                      class="object-contain"
+                    />
+                  </div>
+                <% end %>
+              </div>
+            <% [{:error, message}] -> %>
+              <p class="alert alert-danger">Error: {message}</p>
+            <% [] -> %>
+              <p class="text-sm">No results</p>
           <% end %>
-        </form>
-      </div>
-      <p :if={@predicting} role="status" class="text-sm">Checking for similar images…</p>
-      <%= if @response do %>
-        <h2 class="text-md">Results</h2>
-        <%= case @response do %>
-          <% [{:ok, similar_images}] -> %>
-            <div class="gap-3 text-sm flex flex-col md:flex-row">
-              <%= for image <- similar_images do %>
-                <div class="w-full lg:w-1/5 p-3 rounded-sm border border-dashed border-black dark:border-white space-y-3">
-                  <span>#{image["rank"]}</span>
-                  <img src={"data:image/jpeg;base64,#{image["image_base64"]}"} class="object-contain" />
-                </div>
-              <% end %>
-            </div>
-          <% [{:error, message}] -> %>
-            <p class="alert alert-danger">Error: {message}</p>
-          <% [] -> %>
-            <p class="text-sm">No results</p>
         <% end %>
-      <% end %>
-    </div>
+      </div>
+    </Layouts.app>
     """
   end
 

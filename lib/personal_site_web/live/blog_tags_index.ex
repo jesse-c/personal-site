@@ -71,44 +71,45 @@ defmodule PersonalSiteWeb.Live.BlogTagsIndex do
     assigns = assign(assigns, :sorted_tags, sorted_tags)
 
     ~H"""
-    <.live_component module={PersonalSiteWeb.Live.Cursors} id="cursors" users={@users} />
-    <h1 class="text-lg">
-      <.link navigate={~p"/blog"}>Blog</.link> · <.link navigate={~p"/blog/tags"}>Tags</.link>
-    </h1>
-    <div class="space-y-3 mt-3">
-      <div class="text-sm">
-        <button
-          phx-click="sort"
-          phx-value-sort_by="alphabetical"
-          class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit"
-        >
-          Alphabetical
-        </button>
-        <button
-          phx-click="sort"
-          phx-value-sort_by="frequency"
-          class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit"
-        >
-          Post count
-        </button>
-        <button
-          phx-click="sort"
-          phx-value-sort_by="recent"
-          class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit"
-        >
-          Most recent
-        </button>
-      </div>
-      <div class="space-y-1 text-sm">
-        <div :for={tag <- @sorted_tags}>
-          <p class="text-sm">
-            <.link navigate={~p"/blog/tags/#{tag}"}>
-              {tag}<span class="sup pl-0.5">{@freqs_tags[tag]}</span>
-            </.link>
-          </p>
+    <Layouts.app flash={@flash} users={@users}>
+      <h1 class="text-lg">
+        <.link navigate={~p"/blog"}>Blog</.link> · <.link navigate={~p"/blog/tags"}>Tags</.link>
+      </h1>
+      <div class="space-y-3 mt-3">
+        <div class="text-sm">
+          <button
+            phx-click="sort"
+            phx-value-sort_by="alphabetical"
+            class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit"
+          >
+            Alphabetical
+          </button>
+          <button
+            phx-click="sort"
+            phx-value-sort_by="frequency"
+            class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit"
+          >
+            Post count
+          </button>
+          <button
+            phx-click="sort"
+            phx-value-sort_by="recent"
+            class="border border-solid rounded-sm border-black dark:border-white hover:bg-black dark:hover:bg-white text-black dark:text-white hover:text-white dark:hover:text-black transition-colors py-1 px-1 text-xs max-w-fit"
+          >
+            Most recent
+          </button>
+        </div>
+        <div class="space-y-1 text-sm">
+          <div :for={tag <- @sorted_tags}>
+            <p class="text-sm">
+              <.link navigate={~p"/blog/tags/#{tag}"}>
+                {tag}<span class="sup pl-0.5">{@freqs_tags[tag]}</span>
+              </.link>
+            </p>
+          </div>
         </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 end

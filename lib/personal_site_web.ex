@@ -41,8 +41,7 @@ defmodule PersonalSiteWeb do
   def controller do
     quote do
       use Phoenix.Controller,
-        formats: [:html, :json],
-        layouts: [html: PersonalSiteWeb.Layouts]
+        formats: [:html, :json]
 
       import Plug.Conn
 
@@ -52,8 +51,9 @@ defmodule PersonalSiteWeb do
 
   def live_view do
     quote do
-      use Phoenix.LiveView,
-        layout: {PersonalSiteWeb.Layouts, :app}
+      use Phoenix.LiveView
+
+      alias PersonalSiteWeb.Layouts
 
       if unquote(@enable_sentry) do
         on_mount Sentry.LiveViewHook

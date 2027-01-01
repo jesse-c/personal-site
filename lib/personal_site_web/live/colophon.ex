@@ -13,12 +13,13 @@ defmodule PersonalSiteWeb.Live.Colophon do
 
   def render(assigns) do
     ~H"""
-    <.live_component module={PersonalSiteWeb.Live.Cursors} id="cursors" users={@users} />
-    <h1 class="text-lg">Colophon</h1>
-    <h2 class="text-md">Everything about this website</h2>
-    <div>
-      <p class="text-sm">This will be expanded upon!</p>
-    </div>
+    <Layouts.app flash={@flash} users={@users}>
+      <h1 class="text-lg">Colophon</h1>
+      <h2 class="text-md">Everything about this website</h2>
+      <div>
+        <p class="text-sm">This will be expanded upon!</p>
+      </div>
+    </Layouts.app>
     """
   end
 end

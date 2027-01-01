@@ -6,7 +6,6 @@ defmodule PersonalSiteWeb.Live.ShoutboxIndex do
   use PersonalSiteWeb, :live_view
 
   alias PersonalSite.Shoutbox
-  alias PersonalSiteWeb.Live.Cursors
 
   require Logger
 
@@ -65,41 +64,42 @@ defmodule PersonalSiteWeb.Live.ShoutboxIndex do
 
   def render(assigns) do
     ~H"""
-    <.live_component module={Cursors} id="cursors" users={@users} />
-    <div class="flex items-center gap-2">
-      <h1 class="text-lg">Shoutbox</h1>
-      <span
-        class={"database-status #{if @redis_connected?, do: "connected", else: "disconnected"}"}
-        data-tooltip={
-          if @redis_connected?, do: "Connected to database", else: "Disconnected from database"
-        }
-        aria-label={
-          if @redis_connected?, do: "Connected to database", else: "Disconnected from database"
-        }
-      ></span>
-    </div>
-    <div class="space-y-3 mt-3">
-      <div :for={{year, months} <- @shouts_by_date} class="space-y-1">
-        <div><strong>{year}</strong></div>
-        <div class="space-y-3">
-          <div :for={{month, days} <- months} class="space-y-1">
-            <div>{month_name(month)}</div>
-            <div :for={{day, shouts} <- days} class="space-y-1">
-              <div class="text-sm">{day}</div>
-              <div :for={shout <- shouts} class="space-y-1">
-                <p class="text-sm">
-                  {format_time(shout.timestamp)}
-                  {shout.name}
-                </p>
-                <p class="text-sm line-clamp-3 hover:line-clamp-none">
-                  {shout.message}
-                </p>
+    <Layouts.app flash={@flash} users={@users}>
+      <div class="flex items-center gap-2">
+        <h1 class="text-lg">Shoutbox</h1>
+        <span
+          class={"database-status #{if @redis_connected?, do: "connected", else: "disconnected"}"}
+          data-tooltip={
+            if @redis_connected?, do: "Connected to database", else: "Disconnected from database"
+          }
+          aria-label={
+            if @redis_connected?, do: "Connected to database", else: "Disconnected from database"
+          }
+        ></span>
+      </div>
+      <div class="space-y-3 mt-3">
+        <div :for={{year, months} <- @shouts_by_date} class="space-y-1">
+          <div><strong>{year}</strong></div>
+          <div class="space-y-3">
+            <div :for={{month, days} <- months} class="space-y-1">
+              <div>{month_name(month)}</div>
+              <div :for={{day, shouts} <- days} class="space-y-1">
+                <div class="text-sm">{day}</div>
+                <div :for={shout <- shouts} class="space-y-1">
+                  <p class="text-sm">
+                    {format_time(shout.timestamp)}
+                    {shout.name}
+                  </p>
+                  <p class="text-sm line-clamp-3 hover:line-clamp-none">
+                    {shout.message}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 end

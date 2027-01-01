@@ -11,24 +11,25 @@ defmodule PersonalSiteWeb.Live.AppsIndex do
 
   def render(assigns) do
     ~H"""
-    <.live_component module={PersonalSiteWeb.Live.Cursors} id="cursors" users={@users} />
-    <h1 class="text-lg">Apps</h1>
-    <div class="space-y-3 md:w-1/2 md:max-w-1/2">
-      <div class="text-sm">
-        <.link href={~p"/apps/instagram-dupe-checker"}>
-          <p class="text-md">Instagram Dupe Checker</p>
-        </.link>
-        <.link href={~p"/apps/kopya"}>
-          <p class="text-md">Kopya</p>
-        </.link>
-        <.link href="https://brewfile.app" target="_blank" rel="noopener noreferrer">
-          <p class="text-md">Brewfile</p>
-        </.link>
-        <.link href={~p"/apps/shoutbox"}>
-          <p class="text-md">Shoutbox</p>
-        </.link>
+    <Layouts.app flash={@flash} users={@users}>
+      <h1 class="text-lg">Apps</h1>
+      <div class="space-y-3 md:w-1/2 md:max-w-1/2">
+        <div class="text-sm">
+          <.link href={~p"/apps/instagram-dupe-checker"}>
+            <p class="text-md">Instagram Dupe Checker</p>
+          </.link>
+          <.link href={~p"/apps/kopya"}>
+            <p class="text-md">Kopya</p>
+          </.link>
+          <.link href="https://brewfile.app" target="_blank" rel="noopener noreferrer">
+            <p class="text-md">Brewfile</p>
+          </.link>
+          <.link href={~p"/apps/shoutbox"}>
+            <p class="text-md">Shoutbox</p>
+          </.link>
+        </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 end
