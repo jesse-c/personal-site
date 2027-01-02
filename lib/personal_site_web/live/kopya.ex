@@ -47,14 +47,14 @@ defmodule PersonalSiteWeb.Live.Kopya do
               <thead>
                 <tr class="bg-black dark:bg-white text-white dark:text-black">
                   <th class="px-4 py-2 text-left">Name</th>
-                  <th class="px-4 py-2 text-left">Status</th>
+                  <th class="px-4 py-2 text-left">Version</th>
                   <th class="px-4 py-2 text-left">Link</th>
                 </tr>
               </thead>
               <tbody>
                 <tr class="border-b border-gray-300">
                   <td class="px-4 py-2">Raycast</td>
-                  <td class="px-4 py-2">Alpha</td>
+                  <td class="px-4 py-2">0.1.0</td>
                   <td class="px-4 py-2">
                     <a href="https://github.com/jesse-c/extensions/tree/feat/add-kopya/extensions/kopya">
                       https://github.com/jesse-c/extensions/tree/feat/add-kopya/extensions/kopya
@@ -63,7 +63,7 @@ defmodule PersonalSiteWeb.Live.Kopya do
                 </tr>
                 <tr class="border-b border-gray-300">
                   <td class="px-4 py-2">Emacs</td>
-                  <td class="px-4 py-2">Alpha</td>
+                  <td class="px-4 py-2">0.1.0</td>
                   <td class="px-4 py-2">
                     <a href="https://github.com/jesse-c/dotfiles/blob/main/home/dot_config/emacs/user/kopya.el">
                       https://github.com/jesse-c/dotfiles/blob/main/home/dot_config/emacs/user/kopya.el
@@ -72,7 +72,7 @@ defmodule PersonalSiteWeb.Live.Kopya do
                 </tr>
                 <tr class="border-b border-gray-300">
                   <td class="px-4 py-2">Alfred</td>
-                  <td class="px-4 py-2">Alpha</td>
+                  <td class="px-4 py-2">1.6.1</td>
                   <td class="px-4 py-2">
                     <a href="https://github.com/jesse-c/alfred-extensions/tree/main/kopya">
                       https://github.com/jesse-c/alfred-extensions/tree/main/kopya
