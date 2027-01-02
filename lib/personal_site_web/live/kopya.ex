@@ -70,6 +70,15 @@ defmodule PersonalSiteWeb.Live.Kopya do
                     </a>
                   </td>
                 </tr>
+                <tr class="border-b border-gray-300">
+                  <td class="px-4 py-2">Alfred</td>
+                  <td class="px-4 py-2">Alpha</td>
+                  <td class="px-4 py-2">
+                    <a href="https://github.com/jesse-c/alfred-extensions/tree/main/kopya">
+                      https://github.com/jesse-c/alfred-extensions/tree/main/kopya
+                    </a>
+                  </td>
+                </tr>
                 <tr>
                   <td class="px-4 py-2">Terminal</td>
                   <td class="px-4 py-2">Planned</td>
