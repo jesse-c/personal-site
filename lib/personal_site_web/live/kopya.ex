@@ -65,8 +65,8 @@ defmodule PersonalSiteWeb.Live.Kopya do
                   <td class="px-4 py-2">Emacs</td>
                   <td class="px-4 py-2">Alpha</td>
                   <td class="px-4 py-2">
-                    <a href="https://github.com/jesse-c/dotfiles/blob/main/home/dot_config/emacs/lisp/kopya.el">
-                      https://github.com/jesse-c/dotfiles/blob/main/home/dot_config/emacs/lisp/kopya.el
+                    <a href="https://github.com/jesse-c/dotfiles/blob/main/home/dot_config/emacs/user/kopya.el">
+                      https://github.com/jesse-c/dotfiles/blob/main/home/dot_config/emacs/user/kopya.el
                     </a>
                   </td>
                 </tr>
