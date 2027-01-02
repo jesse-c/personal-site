@@ -100,7 +100,7 @@ defmodule PersonalSiteWeb.Live.Kopya do
           </div>
         </div>
 
-        <div class="p-4 flex flex-col md:flex-row">
+        <div class="p-4 flex flex-col gap-y-4 md:flex-row">
           <div id="features" class="md:w-1/2">
             <h2 class="text-xl font-bold mb-4">Features</h2>
             <ul class="list-disc pl-5 space-y-2">
