@@ -129,36 +129,8 @@ defmodule PersonalSiteWeb.Live.Kopya do
         <div id="installation" class="p-4">
           <h2 class="text-xl font-bold mb-4">Installation</h2>
           <p>
-            Kopya runs in the background. The
-            <a href="https://github.com/jesse-c/kopya/releases/tag/v0.2.0">v0.2.0 release</a>
-            includes a command-line tool for Apple silicon Macs running macOS 13 or later.
+            See the <a href="https://github.com/jesse-c/kopya#install">installation instructions in the GitHub README</a>.
           </p>
-          <ol class="my-4 list-decimal pl-5 space-y-3">
-            <li>
-              Download <code>kopya</code> from the release page and save it in your Downloads folder.
-            </li>
-            <li>
-              Run <code>mkdir -p ~/.config/kopya</code>
-              in Terminal. Create <code>~/.config/kopya/config.toml</code>
-              with these settings, or edit your existing file. <pre class="mt-2 overflow-x-auto rounded border p-3 text-sm"><code>run-at-login = false
-    max-entries = 1000
-    port = 9090
-    backup = false</code></pre>
-            </li>
-            <li>
-              Run <code>chmod +x ~/Downloads/kopya</code>, then <code>~/Downloads/kopya</code>.
-              Leave it running while you use Kopya. Press Control-C to stop it.
-            </li>
-            <li>
-              In a second Terminal window, run <code>curl http://127.0.0.1:9090/private/status</code>.
-              Kopya should return its private mode status as JSON.
-            </li>
-            <li>
-              Choose an <a href="#integrations">integration</a>
-              and set its API URL to <code>http://127.0.0.1:9090</code>. Raycast defaults to port 8080, so change it to 9090
-              in the extension preferences.
-            </li>
-          </ol>
         </div>
 
         <div id="motivation" class="p-4">
