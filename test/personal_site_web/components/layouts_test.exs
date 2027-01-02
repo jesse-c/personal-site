@@ -3,6 +3,14 @@ defmodule PersonalSiteWeb.LayoutsTest do
 
   import Phoenix.LiveViewTest
 
+  test "Kopya has a standalone page title", %{conn: conn} do
+    conn = get(conn, ~p"/apps/kopya")
+    assert html_response(conn, 200) =~ "<title>Kopya</title>"
+
+    {:ok, view, _html} = live(conn)
+    assert page_title(view) == "Kopya"
+  end
+
   test "Kopya loads the current stylesheet and LiveView bundle", %{conn: conn} do
     html = conn |> get(~p"/apps/kopya") |> html_response(200)
 

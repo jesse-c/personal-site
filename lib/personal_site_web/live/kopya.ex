@@ -6,7 +6,7 @@ defmodule PersonalSiteWeb.Live.Kopya do
   use PersonalSiteWeb, :live_view
 
   def inner_mount(_params, _session, socket) do
-    {:ok, socket}
+    {:ok, assign(socket, page_title: "Kopya")}
   end
 
   def render(assigns) do

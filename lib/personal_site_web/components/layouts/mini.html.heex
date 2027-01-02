@@ -4,9 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title suffix=" · Jesse Claven">
-      {assigns[:page_title] || "Hello"}
-    </.live_title>
+    <.live_title>{@page_title}</.live_title>
     <link rel="alternate" type="application/rss+xml" href={~p"/feed.xml"} />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <link rel="icon" sizes="any" type="image/x-icon" href="/favicon.ico" />
