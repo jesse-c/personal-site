@@ -104,10 +104,12 @@ defmodule PersonalSiteWeb.Live.Kopya do
           <div id="features" class="md:w-1/2">
             <h2 class="text-xl font-bold mb-4">Features</h2>
             <ul class="list-disc pl-5 space-y-2">
-              <li>Full offline history in accessible DB</li>
+              <li>Local clipboard history with a configurable entry limit</li>
               <li>List, search, and delete entries</li>
               <li>Support for text, RTF, and images</li>
-              <li>Temporary private copying mode</li>
+              <li>Pause recording with an optional timer</li>
+              <li>Skip entries that match regular expressions</li>
+              <li>Optional automatic backups</li>
               <li>Open source</li>
             </ul>
           </div>
@@ -117,7 +119,6 @@ defmodule PersonalSiteWeb.Live.Kopya do
             <ul class="list-disc pl-5 space-y-2">
               <li>Auto-start at login</li>
               <li>Releases and installation instructions for integrations</li>
-              <li>Exclusion rules for patterns, such as secrets</li>
               <li>Exclusion rules for apps</li>
               <li>Cross-computer syncing</li>
               <li>Scripting/Hooks</li>
@@ -128,8 +129,36 @@ defmodule PersonalSiteWeb.Live.Kopya do
         <div id="installation" class="p-4">
           <h2 class="text-xl font-bold mb-4">Installation</h2>
           <p>
-            It's a manual process. The repository for Kopya has releases to download or it can be compiled locally. Each integration will either have instructions or rely upon experience with those ecosystems to get them running.
+            Kopya runs in the background. The
+            <a href="https://github.com/jesse-c/kopya/releases/tag/v0.2.0">v0.2.0 release</a>
+            includes a command-line tool for Apple silicon Macs running macOS 13 or later.
           </p>
+          <ol class="my-4 list-decimal pl-5 space-y-3">
+            <li>
+              Download <code>kopya</code> from the release page and save it in your Downloads folder.
+            </li>
+            <li>
+              Run <code>mkdir -p ~/.config/kopya</code>
+              in Terminal. Create <code>~/.config/kopya/config.toml</code>
+              with these settings, or edit your existing file. <pre class="mt-2 overflow-x-auto rounded border p-3 text-sm"><code>run-at-login = false
+    max-entries = 1000
+    port = 9090
+    backup = false</code></pre>
+            </li>
+            <li>
+              Run <code>chmod +x ~/Downloads/kopya</code>, then <code>~/Downloads/kopya</code>.
+              Leave it running while you use Kopya. Press Control-C to stop it.
+            </li>
+            <li>
+              In a second Terminal window, run <code>curl http://127.0.0.1:9090/private/status</code>.
+              Kopya should return its private mode status as JSON.
+            </li>
+            <li>
+              Choose an <a href="#integrations">integration</a>
+              and set its API URL to <code>http://127.0.0.1:9090</code>. Raycast defaults to port 8080, so change it to 9090
+              in the extension preferences.
+            </li>
+          </ol>
         </div>
 
         <div id="motivation" class="p-4">
