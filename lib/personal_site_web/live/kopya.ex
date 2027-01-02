@@ -29,12 +29,7 @@ defmodule PersonalSiteWeb.Live.Kopya do
         class="md:w-3/4 md:max-w-3/4 flex flex-col divide-y divide-slate-200 border-x border-slate-200 mx-auto border-b"
       >
         <div id="introduction" class="p-4 text-center space-y-2">
-          <div class="flex items-center justify-center gap-2">
-            <h1 class="text-2xl">Kopya</h1>
-            <span class="bg-black dark:bg-white text-white dark:text-black text-xs rounded py-px px-0.5">
-              Alpha
-            </span>
-          </div>
+          <h1 class="text-2xl">Kopya</h1>
           <p>
             Kopya is a clipboard history <em>engine</em>. You then use it where ever you can do a network request.
           </p>
